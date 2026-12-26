@@ -11,180 +11,78 @@
 </head>
 <body>
 
-  <!-- AUTENTICAÇÃO -->
   <section id="authScreen" class="auth-screen">
     <div class="auth-card">
-
       <div class="brand-logo">L<span>AI</span></div>
-
       <h1>LCXEET AI</h1>
-      <p class="auth-subtitle">
-        O futuro da inteligência artificial.
-      </p>
+      <p class="auth-subtitle">O futuro da inteligência artificial.</p>
 
       <div class="auth-tabs">
-        <button id="loginTab" class="auth-tab active" type="button">
-          Entrar
-        </button>
-
-        <button id="registerTab" class="auth-tab" type="button">
-          Criar conta
-        </button>
+        <button id="loginTab" class="auth-tab active" type="button">Entrar</button>
+        <button id="registerTab" class="auth-tab" type="button">Criar conta</button>
       </div>
 
       <form id="authForm">
-
         <label for="authEmail">E-mail</label>
-        <input
-          id="authEmail"
-          type="email"
-          placeholder="Seu e-mail"
-          autocomplete="email"
-          required
-        >
+        <input id="authEmail" type="email" placeholder="Seu e-mail" autocomplete="email" required>
 
         <label for="authPassword">Senha</label>
-        <input
-          id="authPassword"
-          type="password"
-          placeholder="Sua senha"
-          minlength="6"
-          autocomplete="current-password"
-          required
-        >
+        <input id="authPassword" type="password" placeholder="Sua senha" minlength="6" autocomplete="current-password" required>
 
-        <button id="authSubmit" type="submit">
-          Entrar na plataforma
-        </button>
-
+        <button id="authSubmit" type="submit">Entrar na plataforma</button>
       </form>
 
       <p id="authMessage" class="auth-message" role="status"></p>
-
-      <small>
-        LCXEET AI © 2026 - Todos os direitos reservados
-      </small>
-
+      <small>LCXEET AI © 2026 - Todos os direitos reservados</small>
     </div>
   </section>
 
-  <!-- PLATAFORMA PRINCIPAL -->
   <div id="appScreen" class="app-screen" hidden>
 
-    <!-- MENU LATERAL -->
     <aside class="sidebar">
+      <div class="brand">LCXEET <span>AI</span></div>
 
-      <div class="brand">
-        LCXEET <span>AI</span>
-      </div>
+      <button id="newChat" class="new-chat" type="button">+ Nova conversa</button>
 
-      <button id="newChat" class="new-chat" type="button">
-        + Nova conversa
-      </button>
+      <p class="menu-title">INTELIGÊNCIA ARTIFICIAL</p>
 
-      <p class="menu-title">
-        INTELIGÊNCIA ARTIFICIAL
-      </p>
-
-      <button class="tab active" data-tab="chat" type="button">
-        ◈ Conversar
-      </button>
-
-      <button class="tab" data-tab="image" type="button">
-        ✧ Criar imagens
-      </button>
-
-      <button class="tab" data-tab="video" type="button">
-        ▶ Criar vídeos
-      </button>
-
-      <button class="tab" data-tab="files" type="button">
-        ▤ Analisar arquivos
-      </button>
+      <button class="tab active" data-tab="chat" type="button">◈ Conversar</button>
+      <button class="tab" data-tab="image" type="button">✧ Criar imagens</button>
+      <button class="tab" data-tab="video" type="button">▶ Criar vídeos</button>
+      <button class="tab" data-tab="files" type="button">▤ Analisar arquivos</button>
 
       <div class="sidebar-bottom">
-
-        <div id="userEmail">
-          Usuário
-        </div>
-
-        <button id="logoutBtn" type="button">
-          Sair da conta
-        </button>
-
+        <div id="userEmail">Usuário</div>
+        <button id="logoutBtn" type="button">Sair da conta</button>
       </div>
-
     </aside>
 
-    <!-- ÁREA PRINCIPAL -->
     <main class="main-content">
 
       <header class="topbar">
-
-        <button id="menuBtn" type="button" aria-label="Abrir menu">
-          ☰
-        </button>
-
+        <button id="menuBtn" type="button" aria-label="Abrir menu">☰</button>
         <strong>LCXEET AI</strong>
-
-        <span class="online-status">
-          ● Sistema
-        </span>
-
+        <span class="online-status">● Sistema</span>
       </header>
 
       <section class="workspace">
 
-        <!-- BOAS-VINDAS -->
         <div class="welcome">
+          <div class="hero-logo">AI</div>
+          <p class="eyebrow">INTELIGÊNCIA ARTIFICIAL</p>
+          <h1 id="title">Como posso ajudar?</h1>
+          <p id="description">Sua inteligência artificial, em um só lugar.</p>
 
-          <div class="hero-logo">
-            AI
-          </div>
-
-          <p class="eyebrow">
-            INTELIGÊNCIA ARTIFICIAL
-          </p>
-
-          <h1 id="title">
-            Como posso ajudar?
-          </h1>
-
-          <p id="description">
-            Sua inteligência artificial, em um só lugar.
-          </p>
-
-          <!-- FERRAMENTAS -->
           <div class="tools">
-
-            <button data-tab="chat" type="button">
-              Conversar
-            </button>
-
-            <button data-tab="image" type="button">
-              Imagens
-            </button>
-
-            <button data-tab="video" type="button">
-              Vídeos
-            </button>
-
-            <button data-tab="files" type="button">
-              Arquivos
-            </button>
-
+            <button data-tab="chat" type="button">Conversar</button>
+            <button data-tab="image" type="button">Imagens</button>
+            <button data-tab="video" type="button">Vídeos</button>
+            <button data-tab="files" type="button">Arquivos</button>
           </div>
-
         </div>
 
-        <!-- MENSAGENS -->
-        <div
-          id="messages"
-          class="messages"
-          aria-live="polite"
-        ></div>
+        <div id="messages" class="messages" aria-live="polite"></div>
 
-        <!-- CAMPO DE PERGUNTAS -->
         <div class="composer">
 
           <textarea
@@ -193,9 +91,15 @@
             rows="2"
           ></textarea>
 
-          <button id="send" type="button">
-            Enviar ↑
-          </button>
+          <button
+            id="mic"
+            type="button"
+            aria-label="Falar com a LCXEET AI"
+            title="Falar"
+            style="min-width:48px;padding:13px 10px;border-radius:10px;background:#29203d;font-size:20px;"
+          >🎙️</button>
+
+          <button id="send" type="button">Enviar ↑</button>
 
         </div>
 
@@ -204,15 +108,10 @@
         </p>
 
       </section>
-
     </main>
-
   </div>
 
-  <!-- SUPABASE -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <!-- CÓDIGO PRINCIPAL -->
   <script src="script.js"></script>
 
 </body>
