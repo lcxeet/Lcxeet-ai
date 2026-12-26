@@ -70,7 +70,7 @@ function inicializarSupabase() {
   }
 }
 
-// HISTÓRICO: CRIAR ÁREA NA LATERAL
+// HISTÓRICO
 
 function prepararHistorico() {
   if ($("historyList")) return;
@@ -129,7 +129,9 @@ function renderizarHistorico(lista) {
     botao.style.border = "0";
     botao.style.borderRadius = "8px";
     botao.style.background =
-      conversa.id === conversaAtual ? "rgba(139,92,246,0.25)" : "transparent";
+      conversa.id === conversaAtual
+        ? "rgba(139,92,246,0.25)"
+        : "transparent";
     botao.style.color = "inherit";
     botao.style.textAlign = "left";
     botao.style.cursor = "pointer";
@@ -227,7 +229,9 @@ async function abrirConversa(id) {
   }
 
   conversaAtual = data.id;
-  historicoMensagens = Array.isArray(data.mensagens) ? data.mensagens : [];
+  historicoMensagens = Array.isArray(data.mensagens)
+    ? data.mensagens
+    : [];
 
   messages.innerHTML = "";
 
@@ -241,10 +245,6 @@ async function abrirConversa(id) {
   $("title").textContent = data.titulo || "Conversa anterior";
   $("description").textContent = "Continuando uma conversa anterior.";
 
-  renderizarHistorico(
-    [{ id: data.id, titulo: data.titulo }]
-  );
-
   await carregarHistorico();
 
   if (window.innerWidth <= 800) {
@@ -252,7 +252,7 @@ async function abrirConversa(id) {
   }
 }
 
-// ABAS DE LOGIN E CADASTRO
+// LOGIN E CADASTRO
 
 $("loginTab").addEventListener("click", () => {
   modoCadastro = false;
@@ -271,8 +271,6 @@ $("registerTab").addEventListener("click", () => {
   authPassword.autocomplete = "new-password";
   authMessage.textContent = "";
 });
-
-// LOGIN E CADASTRO
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -418,8 +416,15 @@ async function enviarMensagem() {
   try {
     const resposta = await fetch("/.netlify/functions/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: texto })
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: texto,
+
+        // ENVIA AS MENSAGENS ANTERIORES PARA O GEMINI
+        history: historicoMensagens
+      })
     });
 
     const dados = await resposta.json();
@@ -429,7 +434,8 @@ async function enviarMensagem() {
       throw new Error(dados.error || "Erro ao consultar a IA.");
     }
 
-    const respostaTexto = dados.reply || "Não consegui gerar uma resposta.";
+    const respostaTexto =
+      dados.reply || "Não consegui gerar uma resposta.";
 
     mostrarMensagem(respostaTexto, "ai");
 
@@ -496,7 +502,8 @@ if (SpeechRecognition) {
     }
 
     if (textoFinal) {
-      promptInput.value = (promptInput.value + " " + textoFinal).trim();
+      promptInput.value =
+        (promptInput.value + " " + textoFinal).trim();
     }
 
     if (textoParcial) {
@@ -513,7 +520,10 @@ if (SpeechRecognition) {
     };
 
     if (event.error !== "aborted") {
-      mostrarMensagem(erros[event.error] || "Erro no reconhecimento de voz.", "ai");
+      mostrarMensagem(
+        erros[event.error] || "Erro no reconhecimento de voz.",
+        "ai"
+      );
     }
   };
 
@@ -531,14 +541,20 @@ if (SpeechRecognition) {
       try {
         reconhecimento.start();
       } catch (error) {
-        mostrarMensagem("Não foi possível iniciar o microfone. Tente novamente.", "ai");
+        mostrarMensagem(
+          "Não foi possível iniciar o microfone. Tente novamente.",
+          "ai"
+        );
       }
     }
   });
 
 } else {
   micButton.addEventListener("click", () => {
-    mostrarMensagem("Seu navegador não oferece reconhecimento de voz. Tente usar o Google Chrome atualizado.", "ai");
+    mostrarMensagem(
+      "Seu navegador não oferece reconhecimento de voz. Tente usar o Google Chrome atualizado.",
+      "ai"
+    );
   });
 }
 
@@ -576,7 +592,10 @@ document.querySelectorAll("[data-tab]").forEach((botao) => {
     $("description").textContent = abas[aba].description;
 
     if (aba !== "chat") {
-      mostrarMensagem("Esta ferramenta ainda está em desenvolvimento.", "ai");
+      mostrarMensagem(
+        "Esta ferramenta ainda está em desenvolvimento.",
+        "ai"
+      );
     }
 
     if (window.innerWidth <= 800) {
