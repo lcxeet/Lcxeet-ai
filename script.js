@@ -150,6 +150,8 @@ db.auth.onAuthStateChange((event, session) => {
 });
 
 function changeTab(tab) {
+  if (!tabs[tab]) return;
+
   currentTab = tab;
   title.textContent = tabs[tab].title;
   description.textContent = tabs[tab].description;
@@ -172,23 +174,70 @@ document.querySelectorAll("[data-tab]").forEach(button => {
   });
 });
 
-function sendMessage() {
+function adicionarMensagem(remetente, texto) {
+  const elemento = document.createElement("div");
+  elemento.className = "message";
+  elemento.textContent = remetente + ": " + texto;
+  messages.appendChild(elemento);
+
+  messages.scrollTop = messages.scrollHeight;
+
+  return elemento;
+}
+
+async function sendMessage() {
   const text = prompt.value.trim();
 
-  if (!text) return;
+  if (!text || send.disabled) return;
 
-  const userMessage = document.createElement("div");
-  userMessage.className = "message";
-  userMessage.textContent = "Você: " + text;
-  messages.appendChild(userMessage);
+  if (currentTab !== "chat") {
+    adicionarMensagem(
+      "LCXEET AI",
+      "Este recurso ainda está em desenvolvimento. O chat é o primeiro recurso que estamos ativando."
+    );
+    return;
+  }
 
-  const response = document.createElement("div");
-  response.className = "message";
-  response.textContent =
-    "LCXEET AI: Estamos preparando a conexão com a inteligência artificial.";
+  adicionarMensagem("Você", text);
 
-  messages.appendChild(response);
   prompt.value = "";
+  send.disabled = true;
+
+  const responseElement = adicionarMensagem(
+    "LCXEET AI",
+    "Pensando..."
+  );
+
+  try {
+    const response = await fetch("/.netlify/functions/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: text
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || "Não foi possível consultar a inteligência artificial."
+      );
+    }
+
+    responseElement.textContent =
+      "LCXEET AI: " + (result.reply || "Não consegui gerar uma resposta.");
+
+  } catch (error) {
+    responseElement.textContent =
+      "LCXEET AI: Erro ao conectar. " + error.message;
+  } finally {
+    send.disabled = false;
+    prompt.focus();
+    messages.scrollTop = messages.scrollHeight;
+  }
 }
 
 send.addEventListener("click", sendMessage);
