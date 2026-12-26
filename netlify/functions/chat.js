@@ -3,9 +3,7 @@ exports.handler = async function (event) {
   if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
-      body: JSON.stringify({
-        error: "Método não permitido."
-      })
+      body: JSON.stringify({ error: "Método não permitido." })
     };
   }
 
@@ -13,9 +11,7 @@ exports.handler = async function (event) {
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      throw new Error(
-        "Chave do Gemini não encontrada no servidor."
-      );
+      throw new Error("Chave do Gemini não encontrada no servidor.");
     }
 
     const data = JSON.parse(event.body || "{}");
@@ -24,11 +20,15 @@ exports.handler = async function (event) {
     if (!message || typeof message !== "string") {
       return {
         statusCode: 400,
-        body: JSON.stringify({
-          error: "Digite uma mensagem."
-        })
+        body: JSON.stringify({ error: "Digite uma mensagem." })
       };
     }
+
+    const currentDate = new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      dateStyle: "full",
+      timeStyle: "short"
+    }).format(new Date());
 
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -39,12 +39,18 @@ exports.handler = async function (event) {
           "x-goog-api-key": apiKey
         },
         body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: message }]
-            }
-          ]
+          systemInstruction: {
+            parts: [{
+              text: `Você é a LCXEET AI, uma inteligência artificial útil, inteligente e educada.
+A data e hora atuais no Brasil são: ${currentDate}.
+Use essa informação para responder corretamente perguntas sobre hoje, amanhã, ontem, dias da semana, datas e horários.
+Não diga que não sabe a data atual.`
+            }]
+          },
+          contents: [{
+            role: "user",
+            parts: [{ text: message }]
+          }]
         })
       }
     );
@@ -53,16 +59,14 @@ exports.handler = async function (event) {
 
     if (!response.ok) {
       throw new Error(
-        result.error?.message ||
-        "Erro ao consultar a inteligência artificial."
+        result.error?.message || "Erro ao consultar o Gemini."
       );
     }
 
     const reply =
       result.candidates?.[0]?.content?.parts
         ?.map(part => part.text || "")
-        .join("") ||
-      "Não consegui gerar uma resposta.";
+        .join("") || "Não consegui gerar uma resposta.";
 
     return {
       statusCode: 200,
