@@ -38,7 +38,6 @@
   </section>
 
   <div id="appScreen" class="app-screen" hidden>
-
     <aside class="sidebar">
       <div class="brand">LCXEET <span>AI</span></div>
 
@@ -58,7 +57,6 @@
     </aside>
 
     <main class="main-content">
-
       <header class="topbar">
         <button id="menuBtn" type="button" aria-label="Abrir menu">☰</button>
         <strong>LCXEET AI</strong>
@@ -66,7 +64,6 @@
       </header>
 
       <section class="workspace">
-
         <div class="welcome">
           <div class="hero-logo">AI</div>
           <p class="eyebrow">INTELIGÊNCIA ARTIFICIAL</p>
@@ -84,35 +81,21 @@
         <div id="messages" class="messages" aria-live="polite"></div>
 
         <div class="composer">
+          <textarea id="prompt" placeholder="Pergunte qualquer coisa..." rows="2"></textarea>
 
-          <textarea
-            id="prompt"
-            placeholder="Pergunte qualquer coisa..."
-            rows="2"
-          ></textarea>
-
-          <button
-            id="mic"
-            type="button"
-            aria-label="Falar com a LCXEET AI"
-            title="Falar"
-            style="min-width:48px;padding:13px 10px;border-radius:10px;background:#29203d;font-size:20px;"
-          >🎙️</button>
+          <button id="mic" type="button" aria-label="Falar com a LCXEET AI" title="Falar" style="min-width:48px;padding:13px 10px;border-radius:10px;background:#29203d;font-size:20px;">🎙️</button>
 
           <button id="send" type="button">Enviar ↑</button>
-
         </div>
 
         <p class="notice">
           LCXEET AI — Sua plataforma de inteligência artificial.
         </p>
-
       </section>
     </main>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
-
 </body>
 </html>
