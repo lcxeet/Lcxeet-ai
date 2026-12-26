@@ -1,3 +1,4 @@
+
 exports.handler = async function (event) {
   if (event.httpMethod !== "POST") {
     return {
@@ -12,7 +13,9 @@ exports.handler = async function (event) {
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      throw new Error("Chave do Gemini não encontrada no servidor.");
+      throw new Error(
+        "Chave do Gemini não encontrada no servidor."
+      );
     }
 
     const data = JSON.parse(event.body || "{}");
@@ -28,7 +31,7 @@ exports.handler = async function (event) {
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
         headers: {
@@ -50,14 +53,16 @@ exports.handler = async function (event) {
 
     if (!response.ok) {
       throw new Error(
-        result.error?.message || "Erro ao consultar o Gemini."
+        result.error?.message ||
+        "Erro ao consultar a inteligência artificial."
       );
     }
 
     const reply =
       result.candidates?.[0]?.content?.parts
         ?.map(part => part.text || "")
-        .join("") || "Não consegui gerar uma resposta.";
+        .join("") ||
+      "Não consegui gerar uma resposta.";
 
     return {
       statusCode: 200,
