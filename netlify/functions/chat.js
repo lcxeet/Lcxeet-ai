@@ -34,12 +34,11 @@ exports.handler = async function (event) {
       timeStyle: "short"
     }).format(new Date());
 
-    // Recebe as mensagens anteriores enviadas pelo aplicativo
+    // Histórico da conversa atual
     const history = Array.isArray(data.history)
       ? data.history.slice(-20)
       : [];
 
-    // Converte o histórico para o formato do Gemini
     const previousMessages = history
       .filter(item =>
         item &&
@@ -53,7 +52,6 @@ exports.handler = async function (event) {
         }]
       }));
 
-    // Evita enviar a mensagem atual duas vezes
     const lastMessage = previousMessages[previousMessages.length - 1];
 
     if (
@@ -64,6 +62,21 @@ exports.handler = async function (event) {
       previousMessages.pop();
     }
 
+    // Memórias permanentes recebidas do aplicativo
+    const memories = Array.isArray(data.memories)
+      ? data.memories.slice(0, 50)
+      : [];
+
+    const memoryText = memories
+      .filter(item =>
+        item &&
+        typeof item.memoria === "string"
+      )
+      .map(item => {
+        return `- ${item.memoria.slice(0, 1000)}`;
+      })
+      .join("\n");
+
     const contents = [
       ...previousMessages,
       {
@@ -71,6 +84,35 @@ exports.handler = async function (event) {
         parts: [{ text: message }]
       }
     ];
+
+    const systemPrompt = `
+Você é a LCXEET AI, uma inteligência artificial útil,
+inteligente, educada e atenciosa.
+
+A data e hora atuais no Brasil são: ${currentDate}.
+
+Use essa informação para responder perguntas sobre datas e horários.
+
+HISTÓRICO:
+Você recebe o histórico da conversa atual.
+Use as mensagens anteriores para manter o contexto.
+
+MEMÓRIA DO USUÁRIO:
+As informações abaixo são memórias persistentes
+salvas pelo aplicativo sobre o usuário.
+
+${memoryText || "Ainda não existem memórias salvas."}
+
+Use essas informações quando forem relevantes.
+Não invente informações que não estejam disponíveis.
+Não confunda informações de conversas diferentes.
+
+Se o usuário perguntar o que você lembra dele,
+consulte as memórias disponíveis e o histórico.
+
+Seja clara, natural e converse em português brasileiro,
+a menos que o usuário peça outro idioma.
+`;
 
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -82,22 +124,7 @@ exports.handler = async function (event) {
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{
-              text: `Você é a LCXEET AI, uma inteligência artificial útil, inteligente, educada e atenciosa.
-
-A data e hora atuais no Brasil são: ${currentDate}.
-
-Use essa informação para responder corretamente perguntas sobre datas e horários.
-
-Você recebe o histórico de mensagens da conversa atual.
-Use as mensagens anteriores para manter o contexto, lembrar o que o usuário acabou de contar e dar continuidade natural ao diálogo.
-
-Não afirme que não consegue considerar conversas anteriores quando elas estiverem presentes no contexto recebido.
-
-Se não tiver uma informação no histórico, não invente.
-
-Seja clara, natural e converse em português brasileiro, a menos que o usuário peça outro idioma.`
-            }]
+            parts: [{ text: systemPrompt }]
           },
           contents: contents
         })
