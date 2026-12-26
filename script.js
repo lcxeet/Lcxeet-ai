@@ -13,6 +13,7 @@ let usuarioAtual = null;
 let conversaAtual = null;
 let historicoMensagens = [];
 let salvandoHistorico = false;
+let memoriasUsuario = [];
 
 const authScreen = $("authScreen");
 const appScreen = $("appScreen");
@@ -66,6 +67,92 @@ function inicializarSupabase() {
   } catch (error) {
     mostrarErroLogin("Erro ao iniciar o sistema de login: " + error.message);
     authSubmit.disabled = true;
+    return false;
+  }
+}
+
+// MEMÓRIA PERMANENTE
+
+async function carregarMemorias() {
+  if (!supabaseClient || !usuarioAtual) {
+    memoriasUsuario = [];
+    return [];
+  }
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("memoria_usuario")
+      .select("id, memoria, categoria, criada_em")
+      .eq("usuario_id", usuarioAtual.id)
+      .order("criada_em", { ascending: false })
+      .limit(50);
+
+    if (error) throw error;
+
+    memoriasUsuario = data || [];
+
+    console.log("Memórias carregadas:", memoriasUsuario.length);
+
+    return memoriasUsuario;
+
+  } catch (error) {
+    console.error("Erro ao carregar memórias:", error);
+    return [];
+  }
+}
+
+async function salvarMemoriaSeSolicitado(texto) {
+  if (!supabaseClient || !usuarioAtual) return false;
+
+  const pedido = /^(?:por favor[, ]*)?(?:guarde|lembre|salve|registre|memorize)(?:\s+na memória)?(?:\s+que)?[\s,:-]*/i;
+
+  if (!pedido.test(texto.trim())) {
+    return false;
+  }
+
+  let memoria = texto.trim().replace(pedido, "").trim();
+
+  if (!memoria) {
+    memoria = texto.trim();
+  }
+
+  try {
+    const { data: existente, error: erroBusca } = await supabaseClient
+      .from("memoria_usuario")
+      .select("id")
+      .eq("usuario_id", usuarioAtual.id)
+      .eq("memoria", memoria)
+      .limit(1);
+
+    if (erroBusca) throw erroBusca;
+
+    if (existente && existente.length > 0) {
+      await carregarMemorias();
+      return true;
+    }
+
+    const { error } = await supabaseClient
+      .from("memoria_usuario")
+      .insert({
+        usuario_id: usuarioAtual.id,
+        memoria: memoria,
+        categoria: "geral"
+      });
+
+    if (error) throw error;
+
+    await carregarMemorias();
+
+    console.log("Nova memória salva.");
+
+    return true;
+
+  } catch (error) {
+    console.error("Erro ao salvar memória:", error);
+    mostrarMensagem(
+      "Não consegui salvar sua memória: " + error.message,
+      "ai"
+    );
     return false;
   }
 }
@@ -314,7 +401,9 @@ authForm.addEventListener("submit", async (event) => {
       mostrarTela(usuarioAtual);
       authMessage.textContent = "";
       authPassword.value = "";
+
       await carregarHistorico();
+      await carregarMemorias();
     } else {
       mostrarErroLogin("Não foi possível iniciar a sessão. Verifique seu e-mail.");
     }
@@ -341,6 +430,7 @@ $("logoutBtn").addEventListener("click", async () => {
     usuarioAtual = null;
     conversaAtual = null;
     historicoMensagens = [];
+    memoriasUsuario = [];
     messages.innerHTML = "";
     mostrarTela(null);
 
@@ -364,12 +454,16 @@ async function iniciar() {
       mostrarTela(session.user);
 
       if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
-        setTimeout(() => carregarHistorico(), 0);
+        setTimeout(async () => {
+          await carregarHistorico();
+          await carregarMemorias();
+        }, 0);
       }
     } else if (event === "SIGNED_OUT") {
       usuarioAtual = null;
       conversaAtual = null;
       historicoMensagens = [];
+      memoriasUsuario = [];
       messages.innerHTML = "";
       mostrarTela(null);
     }
@@ -382,7 +476,10 @@ async function iniciar() {
     usuarioAtual = data.session?.user || null;
     mostrarTela(usuarioAtual);
 
-    if (usuarioAtual) await carregarHistorico();
+    if (usuarioAtual) {
+      await carregarHistorico();
+      await carregarMemorias();
+    }
 
   } catch (error) {
     mostrarTela(null);
@@ -414,6 +511,12 @@ async function enviarMensagem() {
   messages.appendChild(carregando);
 
   try {
+    // Salva uma memória quando o usuário pedir explicitamente
+    await salvarMemoriaSeSolicitado(texto);
+
+    // Atualiza as memórias antes de consultar a IA
+    await carregarMemorias();
+
     const resposta = await fetch("/.netlify/functions/chat", {
       method: "POST",
       headers: {
@@ -421,9 +524,8 @@ async function enviarMensagem() {
       },
       body: JSON.stringify({
         message: texto,
-
-        // ENVIA AS MENSAGENS ANTERIORES PARA O GEMINI
-        history: historicoMensagens
+        history: historicoMensagens,
+        memories: memoriasUsuario
       })
     });
 
