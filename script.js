@@ -90,71 +90,203 @@ async function carregarMemorias() {
     if (error) throw error;
 
     memoriasUsuario = data || [];
-
     console.log("Memórias carregadas:", memoriasUsuario.length);
 
     return memoriasUsuario;
-
   } catch (error) {
     console.error("Erro ao carregar memórias:", error);
     return [];
   }
 }
 
-async function salvarMemoriaSeSolicitado(texto) {
-  if (!supabaseClient || !usuarioAtual) return false;
+// RECONHECER INFORMAÇÕES IMPORTANTES
 
-  const pedido = /^(?:por favor[, ]*)?(?:guarde|lembre|salve|registre|memorize)(?:\s+na memória)?(?:\s+que)?[\s,:-]*/i;
+function extrairMemoriaAutomatica(texto) {
+  const frase = texto.trim().replace(/[.!?]+$/, "");
 
-  if (!pedido.test(texto.trim())) {
-    return false;
+  if (!frase || frase.length < 5 || frase.length > 250) {
+    return null;
   }
 
-  let memoria = texto.trim().replace(pedido, "").trim();
+  // Não guardar senhas, dados bancários ou informações muito sensíveis.
+  const bloqueios = [
+    /senha/i,
+    /password/i,
+    /cartão de crédito/i,
+    /número do cartão/i,
+    /cpf/i,
+    /rg/i,
+    /chave pix/i,
+    /diagnóstico/i,
+    /doença/i,
+    /remédio/i
+  ];
 
-  if (!memoria) {
-    memoria = texto.trim();
+  if (bloqueios.some((regra) => regra.test(frase))) {
+    return null;
+  }
+
+  const regras = [
+    {
+      regex: /^(?:meu nome é|me chamo)\s+(.+)$/i,
+      categoria: "pessoal",
+      montar: (v) => "O nome do usuário é " + v
+    },
+    {
+      regex: /^minha cor favorita é\s+(.+)$/i,
+      categoria: "preferencia",
+      montar: (v) => "A cor favorita do usuário é " + v
+    },
+    {
+      regex: /^(?:eu gosto de|gosto de)\s+(.+)$/i,
+      categoria: "preferencia",
+      montar: (v) => "O usuário gosta de " + v
+    },
+    {
+      regex: /^(?:eu não gosto de|não gosto de)\s+(.+)$/i,
+      categoria: "preferencia",
+      montar: (v) => "O usuário não gosta de " + v
+    },
+    {
+      regex: /^meu jogo favorito é\s+(.+)$/i,
+      categoria: "preferencia",
+      montar: (v) => "O jogo favorito do usuário é " + v
+    },
+    {
+      regex: /^(?:eu jogo|jogo)\s+(.+)$/i,
+      categoria: "preferencia",
+      montar: (v) => "O usuário joga " + v
+    },
+    {
+      regex: /^moro em\s+(.+)$/i,
+      categoria: "pessoal",
+      montar: (v) => "O usuário mora em " + v
+    },
+    {
+      regex: /^sou de\s+(.+)$/i,
+      categoria: "pessoal",
+      montar: (v) => "O usuário é de " + v
+    },
+    {
+      regex: /^meu objetivo é\s+(.+)$/i,
+      categoria: "objetivo",
+      montar: (v) => "O objetivo do usuário é " + v
+    },
+    {
+      regex: /^quero (?:montar|construir|criar|comprar)\s+(.+)$/i,
+      categoria: "objetivo",
+      montar: (v) => "O usuário quer " + v
+    },
+    {
+      regex: /^trabalho como\s+(.+)$/i,
+      categoria: "trabalho",
+      montar: (v) => "O usuário trabalha como " + v
+    }
+  ];
+
+  for (const regra of regras) {
+    const resultado = frase.match(regra.regex);
+
+    if (resultado && resultado[1]) {
+      const valor = resultado[1].trim();
+
+      if (valor.length < 2) return null;
+
+      return {
+        memoria: regra.montar(valor),
+        categoria: regra.categoria
+      };
+    }
+  }
+
+  return null;
+}
+
+function normalizarMemoria(texto) {
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[.!?]/g, "")
+    .trim();
+}
+
+async function salvarMemoria(memoria, categoria = "geral") {
+  if (!supabaseClient || !usuarioAtual || !memoria) {
+    return { sucesso: false, motivo: "sem_usuario" };
   }
 
   try {
-    const { data: existente, error: erroBusca } = await supabaseClient
-      .from("memoria_usuario")
-      .select("id")
-      .eq("usuario_id", usuarioAtual.id)
-      .eq("memoria", memoria)
-      .limit(1);
+    const memoriaNormalizada = normalizarMemoria(memoria);
 
-    if (erroBusca) throw erroBusca;
+    const duplicada = memoriasUsuario.some((item) =>
+      normalizarMemoria(item.memoria) === memoriaNormalizada
+    );
 
-    if (existente && existente.length > 0) {
-      await carregarMemorias();
-      return true;
+    if (duplicada) {
+      return { sucesso: true, duplicada: true };
     }
 
-    const { error } = await supabaseClient
+    const { data, error } = await supabaseClient
       .from("memoria_usuario")
       .insert({
         usuario_id: usuarioAtual.id,
-        memoria: memoria,
-        categoria: "geral"
-      });
+        memoria,
+        categoria
+      })
+      .select("id, memoria, categoria, criada_em")
+      .single();
 
     if (error) throw error;
 
-    await carregarMemorias();
+    memoriasUsuario.unshift(data);
 
-    console.log("Nova memória salva.");
+    console.log("Memória salva:", memoria);
 
-    return true;
-
+    return { sucesso: true, duplicada: false };
   } catch (error) {
     console.error("Erro ao salvar memória:", error);
+
+    return {
+      sucesso: false,
+      motivo: error.message || "Erro desconhecido"
+    };
+  }
+}
+
+async function processarMemoria(texto) {
+  const memoriaAutomatica = extrairMemoriaAutomatica(texto);
+
+  // Também permite que o usuário peça explicitamente para guardar algo.
+  const pedido = /^(?:por favor[, ]*)?(?:guarde|lembre|salve|registre|memorize)(?:\s+na memória)?(?:\s+que)?[\s,:-]*/i;
+
+  let memoria = null;
+  let categoria = "geral";
+
+  if (pedido.test(texto.trim())) {
+    memoria = texto.trim().replace(pedido, "").trim();
+
+    if (!memoria) {
+      return { sucesso: false, motivo: "texto_vazio" };
+    }
+  } else if (memoriaAutomatica) {
+    memoria = memoriaAutomatica.memoria;
+    categoria = memoriaAutomatica.categoria;
+  } else {
+    return { sucesso: false, ignorada: true };
+  }
+
+  const resultado = await salvarMemoria(memoria, categoria);
+
+  if (!resultado.sucesso) {
     mostrarMensagem(
-      "Não consegui salvar sua memória: " + error.message,
+      "Não consegui salvar essa informação na memória. Motivo: " +
+      resultado.motivo,
       "ai"
     );
-    return false;
   }
+
+  return resultado;
 }
 
 // HISTÓRICO
@@ -268,7 +400,7 @@ async function salvarHistorico() {
         .from("conversas")
         .insert({
           usuario_id: usuarioAtual.id,
-          titulo: titulo,
+          titulo,
           mensagens: historicoMensagens
         })
         .select("id")
@@ -291,7 +423,6 @@ async function salvarHistorico() {
     }
 
     await carregarHistorico();
-
   } catch (error) {
     console.error("Erro ao salvar conversa:", error);
     mostrarMensagem("Não consegui salvar esta conversa: " + error.message, "ai");
@@ -407,7 +538,6 @@ authForm.addEventListener("submit", async (event) => {
     } else {
       mostrarErroLogin("Não foi possível iniciar a sessão. Verifique seu e-mail.");
     }
-
   } catch (error) {
     mostrarErroLogin(error.message || "Não foi possível entrar. Tente novamente.");
   } finally {
@@ -433,7 +563,6 @@ $("logoutBtn").addEventListener("click", async () => {
     memoriasUsuario = [];
     messages.innerHTML = "";
     mostrarTela(null);
-
   } catch (error) {
     mostrarMensagem("Erro ao sair: " + error.message, "ai");
   } finally {
@@ -480,7 +609,6 @@ async function iniciar() {
       await carregarHistorico();
       await carregarMemorias();
     }
-
   } catch (error) {
     mostrarTela(null);
     mostrarErroLogin("Erro ao verificar sua sessão: " + error.message);
@@ -511,10 +639,10 @@ async function enviarMensagem() {
   messages.appendChild(carregando);
 
   try {
-    // Salva uma memória quando o usuário pedir explicitamente
-    await salvarMemoriaSeSolicitado(texto);
+    // Tenta reconhecer e salvar informações importantes automaticamente.
+    const resultadoMemoria = await processarMemoria(texto);
 
-    // Atualiza as memórias antes de consultar a IA
+    // Atualiza as memórias antes de enviar a conversa para a IA.
     await carregarMemorias();
 
     const resposta = await fetch("/.netlify/functions/chat", {
@@ -525,7 +653,10 @@ async function enviarMensagem() {
       body: JSON.stringify({
         message: texto,
         history: historicoMensagens,
-        memories: memoriasUsuario
+        memories: memoriasUsuario,
+        memorySaveStatus: resultadoMemoria.sucesso
+          ? (resultadoMemoria.duplicada ? "already_saved" : "saved")
+          : (resultadoMemoria.motivo || "not_saved")
       })
     });
 
@@ -547,7 +678,6 @@ async function enviarMensagem() {
     });
 
     await salvarHistorico();
-
   } catch (error) {
     carregando.remove();
 
@@ -650,7 +780,6 @@ if (SpeechRecognition) {
       }
     }
   });
-
 } else {
   micButton.addEventListener("click", () => {
     mostrarMensagem(
