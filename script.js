@@ -1,15 +1,10 @@
 
 const SUPABASE_URL = "https://buhdxsajyknpxxfthqdg.supabase.co";
-
 const SUPABASE_KEY = "sb_publishable_FBhlBMU_5obD9odgVWg0jw_Ay2pGP9Q";
-
-const supabase = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
 
 const $ = (id) => document.getElementById(id);
 
+let supabaseClient = null;
 let modoCadastro = false;
 let reconhecimento = null;
 let gravando = false;
@@ -46,10 +41,41 @@ function mostrarTela(usuario) {
   }
 }
 
+function mostrarErroLogin(texto) {
+  authMessage.textContent = texto;
+  authMessage.style.color = "#ff7777";
+}
+
+function inicializarSupabase() {
+  if (!window.supabase || !window.supabase.createClient) {
+    mostrarErroLogin(
+      "Não foi possível carregar o sistema de login. Atualize a página e tente novamente."
+    );
+    authSubmit.disabled = true;
+    return false;
+  }
+
+  try {
+    supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+    return true;
+  } catch (error) {
+    mostrarErroLogin("Erro ao iniciar o sistema de login: " + error.message);
+    authSubmit.disabled = true;
+    return false;
+  }
+}
+
+// ABAS DE LOGIN E CADASTRO
+
 $("loginTab").addEventListener("click", () => {
   modoCadastro = false;
+
   $("loginTab").classList.add("active");
   $("registerTab").classList.remove("active");
+
   authSubmit.textContent = "Entrar na plataforma";
   authPassword.autocomplete = "current-password";
   authMessage.textContent = "";
@@ -57,62 +83,133 @@ $("loginTab").addEventListener("click", () => {
 
 $("registerTab").addEventListener("click", () => {
   modoCadastro = true;
+
   $("registerTab").classList.add("active");
   $("loginTab").classList.remove("active");
+
   authSubmit.textContent = "Criar minha conta";
   authPassword.autocomplete = "new-password";
   authMessage.textContent = "";
 });
 
+// LOGIN E CADASTRO
+
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  event.stopPropagation();
+
+  if (!supabaseClient) {
+    mostrarErroLogin("Sistema de login não inicializado. Atualize a página.");
+    return;
+  }
 
   const email = authEmail.value.trim();
   const password = authPassword.value;
 
+  if (!email || !password) {
+    mostrarErroLogin("Preencha o e-mail e a senha.");
+    return;
+  }
+
   authSubmit.disabled = true;
-  authMessage.textContent = "Aguarde...";
+  authMessage.style.color = "#a78bfa";
+  authMessage.textContent = "Conectando à sua conta...";
 
   try {
     let resultado;
 
     if (modoCadastro) {
-      resultado = await supabase.auth.signUp({
-        email,
-        password
+      resultado = await supabaseClient.auth.signUp({
+        email: email,
+        password: password
       });
     } else {
-      resultado = await supabase.auth.signInWithPassword({
-        email,
-        password
+      resultado = await supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
       });
     }
 
-    if (resultado.error) throw resultado.error;
+    if (resultado.error) {
+      throw resultado.error;
+    }
 
     if (modoCadastro && !resultado.data.session) {
+      authMessage.style.color = "#a78bfa";
       authMessage.textContent =
         "Conta criada! Verifique seu e-mail para confirmar o cadastro.";
-    } else {
+      return;
+    }
+
+    if (resultado.data.session) {
       mostrarTela(resultado.data.user);
       authMessage.textContent = "";
+      authPassword.value = "";
+    } else {
+      mostrarErroLogin(
+        "Não foi possível iniciar a sessão. Verifique seu e-mail."
+      );
     }
 
   } catch (error) {
-    authMessage.textContent = error.message || "Não foi possível entrar.";
+    mostrarErroLogin(
+      error.message || "Não foi possível entrar. Tente novamente."
+    );
   } finally {
     authSubmit.disabled = false;
   }
 });
 
+// SAIR DA CONTA
+
 $("logoutBtn").addEventListener("click", async () => {
-  await supabase.auth.signOut();
-  mostrarTela(null);
+  if (!supabaseClient) return;
+
+  const botao = $("logoutBtn");
+  botao.disabled = true;
+
+  try {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) throw error;
+
+    mostrarTela(null);
+  } catch (error) {
+    mostrarMensagem("Erro ao sair: " + error.message, "ai");
+  } finally {
+    botao.disabled = false;
+  }
 });
 
-supabase.auth.onAuthStateChange((event, session) => {
-  mostrarTela(session?.user || null);
-});
+// ACOMPANHAR SESSÃO
+
+async function iniciar() {
+  if (!inicializarSupabase()) return;
+
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (session && session.user) {
+      mostrarTela(session.user);
+    } else if (event === "SIGNED_OUT") {
+      mostrarTela(null);
+    }
+  });
+
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    mostrarTela(data.session?.user || null);
+
+  } catch (error) {
+    mostrarTela(null);
+    mostrarErroLogin(
+      "Erro ao verificar sua sessão: " + error.message
+    );
+  }
+}
+
+// CONVERSA COM A INTELIGÊNCIA ARTIFICIAL
 
 async function enviarMensagem() {
   const texto = promptInput.value.trim();
@@ -156,6 +253,7 @@ async function enviarMensagem() {
 
   } catch (error) {
     carregando.remove();
+
     mostrarMensagem(
       "Erro: " + (error.message || "Não foi possível conectar."),
       "ai"
@@ -176,7 +274,7 @@ promptInput.addEventListener("keydown", (event) => {
   }
 });
 
-// RECONHECIMENTO DE VOZ
+// MICROFONE
 
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -290,6 +388,7 @@ const abas = {
 document.querySelectorAll("[data-tab]").forEach((botao) => {
   botao.addEventListener("click", () => {
     const aba = botao.dataset.tab;
+
     if (!abas[aba]) return;
 
     document.querySelectorAll(".tab").forEach((item) => {
@@ -312,28 +411,22 @@ document.querySelectorAll("[data-tab]").forEach((botao) => {
   });
 });
 
+// NOVA CONVERSA
+
 $("newChat").addEventListener("click", () => {
   messages.innerHTML = "";
   promptInput.value = "";
+
   $("title").textContent = "Como posso ajudar?";
   $("description").textContent = "Converse com a LCXEET AI.";
 });
+
+// MENU
 
 $("menuBtn").addEventListener("click", () => {
   document.querySelector(".sidebar").classList.toggle("open");
 });
 
-// INICIALIZAÇÃO
-
-async function iniciar() {
-  const { data, error } = await supabase.auth.getSession();
-
-  if (error) {
-    mostrarTela(null);
-    return;
-  }
-
-  mostrarTela(data.session?.user || null);
-}
+// INICIAR PLATAFORMA
 
 iniciar();
