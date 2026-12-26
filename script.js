@@ -108,7 +108,6 @@ function extrairMemoriaAutomatica(texto) {
     return null;
   }
 
-  // Não guardar senhas, dados bancários ou informações muito sensíveis.
   const bloqueios = [
     /senha/i,
     /password/i,
@@ -254,24 +253,36 @@ async function salvarMemoria(memoria, categoria = "geral") {
   }
 }
 
-async function processarMemoria(texto) {
-  const memoriaAutomatica = extrairMemoriaAutomatica(texto);
+// NOVO PROCESSAMENTO DE MEMÓRIA
 
-  // Também permite que o usuário peça explicitamente para guardar algo.
-  const pedido = /^(?:por favor[, ]*)?(?:guarde|lembre|salve|registre|memorize)(?:\s+na memória)?(?:\s+que)?[\s,:-]*/i;
+async function processarMemoria(texto) {
+  const frase = texto.trim();
+
+  // Reconhece diferentes maneiras naturais de pedir para guardar.
+  const pedido = /^(?:por favor[, ]*)?(?:(?:quero|gostaria) que\s+(?:você\s+)?)?(?:guarde|lembre|salve|registre|memorize)(?:\s+na memória)?(?:\s+que)?[\s,:-]*/i;
 
   let memoria = null;
   let categoria = "geral";
+  let conteudo = frase;
 
-  if (pedido.test(texto.trim())) {
-    memoria = texto.trim().replace(pedido, "").trim();
+  if (pedido.test(frase)) {
+    conteudo = frase.replace(pedido, "").trim();
 
-    if (!memoria) {
+    if (!conteudo) {
       return { sucesso: false, motivo: "texto_vazio" };
     }
-  } else if (memoriaAutomatica) {
+  }
+
+  // Tenta identificar o tipo de informação.
+  const memoriaAutomatica = extrairMemoriaAutomatica(conteudo);
+
+  if (memoriaAutomatica) {
     memoria = memoriaAutomatica.memoria;
     categoria = memoriaAutomatica.categoria;
+  } else if (pedido.test(frase)) {
+    // Se não reconhecer o tipo, guarda o conteúdo solicitado.
+    memoria = conteudo;
+    categoria = "geral";
   } else {
     return { sucesso: false, ignorada: true };
   }
@@ -639,10 +650,8 @@ async function enviarMensagem() {
   messages.appendChild(carregando);
 
   try {
-    // Tenta reconhecer e salvar informações importantes automaticamente.
     const resultadoMemoria = await processarMemoria(texto);
 
-    // Atualiza as memórias antes de enviar a conversa para a IA.
     await carregarMemorias();
 
     const resposta = await fetch("/.netlify/functions/chat", {
