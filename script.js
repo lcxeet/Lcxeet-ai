@@ -9,6 +9,10 @@ let modoCadastro = false;
 let reconhecimento = null;
 let gravando = false;
 let enviando = false;
+let usuarioAtual = null;
+let conversaAtual = null;
+let historicoMensagens = [];
+let salvandoHistorico = false;
 
 const authScreen = $("authScreen");
 const appScreen = $("appScreen");
@@ -48,9 +52,7 @@ function mostrarErroLogin(texto) {
 
 function inicializarSupabase() {
   if (!window.supabase || !window.supabase.createClient) {
-    mostrarErroLogin(
-      "Não foi possível carregar o sistema de login. Atualize a página e tente novamente."
-    );
+    mostrarErroLogin("Não foi possível carregar o sistema de login. Atualize a página.");
     authSubmit.disabled = true;
     return false;
   }
@@ -68,14 +70,194 @@ function inicializarSupabase() {
   }
 }
 
+// HISTÓRICO: CRIAR ÁREA NA LATERAL
+
+function prepararHistorico() {
+  if ($("historyList")) return;
+
+  const sidebar = document.querySelector(".sidebar");
+  const newChat = $("newChat");
+
+  if (!sidebar || !newChat) return;
+
+  const area = document.createElement("div");
+  area.id = "historyArea";
+  area.style.padding = "15px";
+  area.style.marginTop = "10px";
+
+  const titulo = document.createElement("div");
+  titulo.textContent = "Conversas recentes";
+  titulo.style.fontWeight = "bold";
+  titulo.style.fontSize = "14px";
+  titulo.style.marginBottom = "10px";
+
+  const lista = document.createElement("div");
+  lista.id = "historyList";
+  lista.style.display = "flex";
+  lista.style.flexDirection = "column";
+  lista.style.gap = "7px";
+
+  area.appendChild(titulo);
+  area.appendChild(lista);
+  newChat.insertAdjacentElement("afterend", area);
+}
+
+function renderizarHistorico(lista) {
+  prepararHistorico();
+
+  const area = $("historyList");
+  if (!area) return;
+
+  area.innerHTML = "";
+
+  if (!lista.length) {
+    const vazio = document.createElement("div");
+    vazio.textContent = "Nenhuma conversa salva ainda.";
+    vazio.style.fontSize = "12px";
+    vazio.style.opacity = "0.65";
+    area.appendChild(vazio);
+    return;
+  }
+
+  lista.forEach((conversa) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.textContent = conversa.titulo || "Nova conversa";
+    botao.title = conversa.titulo || "Nova conversa";
+    botao.style.width = "100%";
+    botao.style.padding = "10px";
+    botao.style.border = "0";
+    botao.style.borderRadius = "8px";
+    botao.style.background =
+      conversa.id === conversaAtual ? "rgba(139,92,246,0.25)" : "transparent";
+    botao.style.color = "inherit";
+    botao.style.textAlign = "left";
+    botao.style.cursor = "pointer";
+    botao.style.overflow = "hidden";
+    botao.style.textOverflow = "ellipsis";
+    botao.style.whiteSpace = "nowrap";
+
+    botao.addEventListener("click", () => abrirConversa(conversa.id));
+
+    area.appendChild(botao);
+  });
+}
+
+async function carregarHistorico() {
+  if (!supabaseClient || !usuarioAtual) return;
+
+  prepararHistorico();
+
+  const { data, error } = await supabaseClient
+    .from("conversas")
+    .select("id, titulo, mensagens, criada_em, atualizada_em")
+    .eq("usuario_id", usuarioAtual.id)
+    .order("atualizada_em", { ascending: false });
+
+  if (error) {
+    console.error("Erro ao carregar histórico:", error);
+    mostrarMensagem("Não consegui carregar o histórico: " + error.message, "ai");
+    return;
+  }
+
+  renderizarHistorico(data || []);
+}
+
+async function salvarHistorico() {
+  if (!supabaseClient || !usuarioAtual || salvandoHistorico) return;
+
+  salvandoHistorico = true;
+
+  try {
+    if (!conversaAtual) {
+      const primeiroTexto =
+        historicoMensagens.find((m) => m.role === "user")?.content || "Nova conversa";
+
+      const titulo = primeiroTexto.slice(0, 55);
+
+      const { data, error } = await supabaseClient
+        .from("conversas")
+        .insert({
+          usuario_id: usuarioAtual.id,
+          titulo: titulo,
+          mensagens: historicoMensagens
+        })
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      conversaAtual = data.id;
+    } else {
+      const { error } = await supabaseClient
+        .from("conversas")
+        .update({
+          mensagens: historicoMensagens,
+          atualizada_em: new Date().toISOString()
+        })
+        .eq("id", conversaAtual)
+        .eq("usuario_id", usuarioAtual.id);
+
+      if (error) throw error;
+    }
+
+    await carregarHistorico();
+
+  } catch (error) {
+    console.error("Erro ao salvar conversa:", error);
+    mostrarMensagem("Não consegui salvar esta conversa: " + error.message, "ai");
+  } finally {
+    salvandoHistorico = false;
+  }
+}
+
+async function abrirConversa(id) {
+  if (!supabaseClient || !usuarioAtual) return;
+
+  const { data, error } = await supabaseClient
+    .from("conversas")
+    .select("id, titulo, mensagens")
+    .eq("id", id)
+    .eq("usuario_id", usuarioAtual.id)
+    .single();
+
+  if (error) {
+    mostrarMensagem("Erro ao abrir conversa: " + error.message, "ai");
+    return;
+  }
+
+  conversaAtual = data.id;
+  historicoMensagens = Array.isArray(data.mensagens) ? data.mensagens : [];
+
+  messages.innerHTML = "";
+
+  historicoMensagens.forEach((mensagem) => {
+    mostrarMensagem(
+      mensagem.content,
+      mensagem.role === "user" ? "user" : "ai"
+    );
+  });
+
+  $("title").textContent = data.titulo || "Conversa anterior";
+  $("description").textContent = "Continuando uma conversa anterior.";
+
+  renderizarHistorico(
+    [{ id: data.id, titulo: data.titulo }]
+  );
+
+  await carregarHistorico();
+
+  if (window.innerWidth <= 800) {
+    document.querySelector(".sidebar")?.classList.remove("open");
+  }
+}
+
 // ABAS DE LOGIN E CADASTRO
 
 $("loginTab").addEventListener("click", () => {
   modoCadastro = false;
-
   $("loginTab").classList.add("active");
   $("registerTab").classList.remove("active");
-
   authSubmit.textContent = "Entrar na plataforma";
   authPassword.autocomplete = "current-password";
   authMessage.textContent = "";
@@ -83,10 +265,8 @@ $("loginTab").addEventListener("click", () => {
 
 $("registerTab").addEventListener("click", () => {
   modoCadastro = true;
-
   $("registerTab").classList.add("active");
   $("loginTab").classList.remove("active");
-
   authSubmit.textContent = "Criar minha conta";
   authPassword.autocomplete = "new-password";
   authMessage.textContent = "";
@@ -119,42 +299,30 @@ authForm.addEventListener("submit", async (event) => {
     let resultado;
 
     if (modoCadastro) {
-      resultado = await supabaseClient.auth.signUp({
-        email: email,
-        password: password
-      });
+      resultado = await supabaseClient.auth.signUp({ email, password });
     } else {
-      resultado = await supabaseClient.auth.signInWithPassword({
-        email: email,
-        password: password
-      });
+      resultado = await supabaseClient.auth.signInWithPassword({ email, password });
     }
 
-    if (resultado.error) {
-      throw resultado.error;
-    }
+    if (resultado.error) throw resultado.error;
 
     if (modoCadastro && !resultado.data.session) {
-      authMessage.style.color = "#a78bfa";
-      authMessage.textContent =
-        "Conta criada! Verifique seu e-mail para confirmar o cadastro.";
+      authMessage.textContent = "Conta criada! Verifique seu e-mail para confirmar o cadastro.";
       return;
     }
 
     if (resultado.data.session) {
-      mostrarTela(resultado.data.user);
+      usuarioAtual = resultado.data.user;
+      mostrarTela(usuarioAtual);
       authMessage.textContent = "";
       authPassword.value = "";
+      await carregarHistorico();
     } else {
-      mostrarErroLogin(
-        "Não foi possível iniciar a sessão. Verifique seu e-mail."
-      );
+      mostrarErroLogin("Não foi possível iniciar a sessão. Verifique seu e-mail.");
     }
 
   } catch (error) {
-    mostrarErroLogin(
-      error.message || "Não foi possível entrar. Tente novamente."
-    );
+    mostrarErroLogin(error.message || "Não foi possível entrar. Tente novamente.");
   } finally {
     authSubmit.disabled = false;
   }
@@ -170,10 +338,14 @@ $("logoutBtn").addEventListener("click", async () => {
 
   try {
     const { error } = await supabaseClient.auth.signOut();
-
     if (error) throw error;
 
+    usuarioAtual = null;
+    conversaAtual = null;
+    historicoMensagens = [];
+    messages.innerHTML = "";
     mostrarTela(null);
+
   } catch (error) {
     mostrarMensagem("Erro ao sair: " + error.message, "ai");
   } finally {
@@ -186,26 +358,37 @@ $("logoutBtn").addEventListener("click", async () => {
 async function iniciar() {
   if (!inicializarSupabase()) return;
 
+  prepararHistorico();
+
   supabaseClient.auth.onAuthStateChange((event, session) => {
     if (session && session.user) {
+      usuarioAtual = session.user;
       mostrarTela(session.user);
+
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+        setTimeout(() => carregarHistorico(), 0);
+      }
     } else if (event === "SIGNED_OUT") {
+      usuarioAtual = null;
+      conversaAtual = null;
+      historicoMensagens = [];
+      messages.innerHTML = "";
       mostrarTela(null);
     }
   });
 
   try {
     const { data, error } = await supabaseClient.auth.getSession();
-
     if (error) throw error;
 
-    mostrarTela(data.session?.user || null);
+    usuarioAtual = data.session?.user || null;
+    mostrarTela(usuarioAtual);
+
+    if (usuarioAtual) await carregarHistorico();
 
   } catch (error) {
     mostrarTela(null);
-    mostrarErroLogin(
-      "Erro ao verificar sua sessão: " + error.message
-    );
+    mostrarErroLogin("Erro ao verificar sua sessão: " + error.message);
   }
 }
 
@@ -222,6 +405,11 @@ async function enviarMensagem() {
   mostrarMensagem(texto, "user");
   promptInput.value = "";
 
+  historicoMensagens.push({
+    role: "user",
+    content: texto
+  });
+
   const carregando = document.createElement("div");
   carregando.className = "message ai";
   carregando.textContent = "LCXEET AI está pensando...";
@@ -230,26 +418,27 @@ async function enviarMensagem() {
   try {
     const resposta = await fetch("/.netlify/functions/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: texto
-      })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: texto })
     });
 
     const dados = await resposta.json();
-
     carregando.remove();
 
     if (!resposta.ok) {
       throw new Error(dados.error || "Erro ao consultar a IA.");
     }
 
-    mostrarMensagem(
-      dados.reply || "Não consegui gerar uma resposta.",
-      "ai"
-    );
+    const respostaTexto = dados.reply || "Não consegui gerar uma resposta.";
+
+    mostrarMensagem(respostaTexto, "ai");
+
+    historicoMensagens.push({
+      role: "assistant",
+      content: respostaTexto
+    });
+
+    await salvarHistorico();
 
   } catch (error) {
     carregando.remove();
@@ -281,7 +470,6 @@ const SpeechRecognition =
 
 if (SpeechRecognition) {
   reconhecimento = new SpeechRecognition();
-
   reconhecimento.lang = "pt-BR";
   reconhecimento.continuous = false;
   reconhecimento.interimResults = true;
@@ -308,8 +496,7 @@ if (SpeechRecognition) {
     }
 
     if (textoFinal) {
-      promptInput.value =
-        (promptInput.value + " " + textoFinal).trim();
+      promptInput.value = (promptInput.value + " " + textoFinal).trim();
     }
 
     if (textoParcial) {
@@ -326,10 +513,7 @@ if (SpeechRecognition) {
     };
 
     if (event.error !== "aborted") {
-      mostrarMensagem(
-        erros[event.error] || "Erro no reconhecimento de voz.",
-        "ai"
-      );
+      mostrarMensagem(erros[event.error] || "Erro no reconhecimento de voz.", "ai");
     }
   };
 
@@ -347,20 +531,14 @@ if (SpeechRecognition) {
       try {
         reconhecimento.start();
       } catch (error) {
-        mostrarMensagem(
-          "Não foi possível iniciar o microfone. Tente novamente.",
-          "ai"
-        );
+        mostrarMensagem("Não foi possível iniciar o microfone. Tente novamente.", "ai");
       }
     }
   });
 
 } else {
   micButton.addEventListener("click", () => {
-    mostrarMensagem(
-      "Seu navegador não oferece reconhecimento de voz. Tente usar o Google Chrome atualizado.",
-      "ai"
-    );
+    mostrarMensagem("Seu navegador não oferece reconhecimento de voz. Tente usar o Google Chrome atualizado.", "ai");
   });
 }
 
@@ -388,7 +566,6 @@ const abas = {
 document.querySelectorAll("[data-tab]").forEach((botao) => {
   botao.addEventListener("click", () => {
     const aba = botao.dataset.tab;
-
     if (!abas[aba]) return;
 
     document.querySelectorAll(".tab").forEach((item) => {
@@ -399,10 +576,7 @@ document.querySelectorAll("[data-tab]").forEach((botao) => {
     $("description").textContent = abas[aba].description;
 
     if (aba !== "chat") {
-      mostrarMensagem(
-        "Esta ferramenta ainda está em desenvolvimento.",
-        "ai"
-      );
+      mostrarMensagem("Esta ferramenta ainda está em desenvolvimento.", "ai");
     }
 
     if (window.innerWidth <= 800) {
@@ -414,11 +588,19 @@ document.querySelectorAll("[data-tab]").forEach((botao) => {
 // NOVA CONVERSA
 
 $("newChat").addEventListener("click", () => {
+  conversaAtual = null;
+  historicoMensagens = [];
   messages.innerHTML = "";
   promptInput.value = "";
 
   $("title").textContent = "Como posso ajudar?";
   $("description").textContent = "Converse com a LCXEET AI.";
+
+  carregarHistorico();
+
+  if (window.innerWidth <= 800) {
+    document.querySelector(".sidebar")?.classList.remove("open");
+  }
 });
 
 // MENU
