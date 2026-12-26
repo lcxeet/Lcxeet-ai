@@ -1,262 +1,339 @@
 
 const SUPABASE_URL = "https://buhdxsajyknpxxfthqdg.supabase.co";
+
 const SUPABASE_KEY = "sb_publishable_FBhlBMU_5obD9odgVWg0jw_Ay2pGP9Q";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-const authScreen = document.getElementById("authScreen");
-const appScreen = document.getElementById("appScreen");
-const authForm = document.getElementById("authForm");
-const authEmail = document.getElementById("authEmail");
-const authPassword = document.getElementById("authPassword");
-const authSubmit = document.getElementById("authSubmit");
-const authMessage = document.getElementById("authMessage");
-const loginTab = document.getElementById("loginTab");
-const registerTab = document.getElementById("registerTab");
-const userEmail = document.getElementById("userEmail");
+const $ = (id) => document.getElementById(id);
 
-const prompt = document.getElementById("prompt");
-const send = document.getElementById("send");
-const messages = document.getElementById("messages");
-const title = document.getElementById("title");
-const description = document.getElementById("description");
+let modoCadastro = false;
+let reconhecimento = null;
+let gravando = false;
+let enviando = false;
 
-let modo = "login";
-let currentTab = "chat";
+const authScreen = $("authScreen");
+const appScreen = $("appScreen");
+const authForm = $("authForm");
+const authEmail = $("authEmail");
+const authPassword = $("authPassword");
+const authSubmit = $("authSubmit");
+const authMessage = $("authMessage");
+const promptInput = $("prompt");
+const sendButton = $("send");
+const micButton = $("mic");
+const messages = $("messages");
 
-const tabs = {
-  chat: {
-    title: "Como posso ajudar?",
-    description: "Converse com sua inteligência artificial."
-  },
-  image: {
-    title: "Crie imagens com IA",
-    description: "Transforme suas ideias em imagens."
-  },
-  video: {
-    title: "Crie vídeos com IA",
-    description: "Transforme suas ideias em vídeos."
-  },
-  files: {
-    title: "Analise seus arquivos",
-    description: "Prepare seus documentos para análise."
-  }
-};
-
-function mostrarLogin() {
-  authScreen.hidden = false;
-  appScreen.hidden = true;
+function mostrarMensagem(texto, tipo = "ai") {
+  const div = document.createElement("div");
+  div.className = `message ${tipo}`;
+  div.textContent = texto;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
 }
 
-function mostrarPlataforma(usuario) {
-  authScreen.hidden = true;
-  appScreen.hidden = false;
-  userEmail.textContent = usuario.email || "Minha conta";
-}
-
-async function verificarSessao() {
-  const { data, error } = await db.auth.getSession();
-
-  if (error) {
-    authMessage.textContent = error.message;
-    mostrarLogin();
-    return;
-  }
-
-  if (data.session) {
-    mostrarPlataforma(data.session.user);
+function mostrarTela(usuario) {
+  if (usuario) {
+    authScreen.hidden = true;
+    appScreen.hidden = false;
+    $("userEmail").textContent = usuario.email || "Usuário";
   } else {
-    mostrarLogin();
+    authScreen.hidden = false;
+    appScreen.hidden = true;
   }
 }
 
-function mudarModo(novoModo) {
-  modo = novoModo;
+$("loginTab").addEventListener("click", () => {
+  modoCadastro = false;
+  $("loginTab").classList.add("active");
+  $("registerTab").classList.remove("active");
+  authSubmit.textContent = "Entrar na plataforma";
+  authPassword.autocomplete = "current-password";
   authMessage.textContent = "";
+});
 
-  loginTab.classList.toggle("active", modo === "login");
-  registerTab.classList.toggle("active", modo === "register");
-
-  authSubmit.textContent =
-    modo === "login" ? "Entrar na plataforma" : "Criar minha conta";
-}
-
-loginTab.addEventListener("click", () => mudarModo("login"));
-registerTab.addEventListener("click", () => mudarModo("register"));
+$("registerTab").addEventListener("click", () => {
+  modoCadastro = true;
+  $("registerTab").classList.add("active");
+  $("loginTab").classList.remove("active");
+  authSubmit.textContent = "Criar minha conta";
+  authPassword.autocomplete = "new-password";
+  authMessage.textContent = "";
+});
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const email = authEmail.value.trim();
-  const senha = authPassword.value;
+  const password = authPassword.value;
 
   authSubmit.disabled = true;
-  authSubmit.textContent = "Aguarde...";
-  authMessage.textContent = "";
+  authMessage.textContent = "Aguarde...";
 
   try {
-    if (modo === "register") {
-      const { data, error } = await db.auth.signUp({
+    let resultado;
+
+    if (modoCadastro) {
+      resultado = await supabase.auth.signUp({
         email,
-        password: senha
+        password
       });
-
-      if (error) throw error;
-
-      if (data.session) {
-        mostrarPlataforma(data.session.user);
-      } else {
-        authMessage.textContent =
-          "Cadastro iniciado! Confirme seu e-mail para entrar.";
-      }
-
     } else {
-      const { data, error } = await db.auth.signInWithPassword({
+      resultado = await supabase.auth.signInWithPassword({
         email,
-        password: senha
+        password
       });
+    }
 
-      if (error) throw error;
+    if (resultado.error) throw resultado.error;
 
-      mostrarPlataforma(data.user);
+    if (modoCadastro && !resultado.data.session) {
+      authMessage.textContent =
+        "Conta criada! Verifique seu e-mail para confirmar o cadastro.";
+    } else {
+      mostrarTela(resultado.data.user);
+      authMessage.textContent = "";
     }
 
   } catch (error) {
-    authMessage.textContent = "Erro: " + error.message;
-  }
-
-  authSubmit.disabled = false;
-  authSubmit.textContent =
-    modo === "login" ? "Entrar na plataforma" : "Criar minha conta";
-});
-
-document.getElementById("logoutBtn").addEventListener("click", async () => {
-  const { error } = await db.auth.signOut();
-
-  if (error) {
-    alert("Erro ao sair: " + error.message);
-    return;
-  }
-
-  mostrarLogin();
-});
-
-db.auth.onAuthStateChange((event, session) => {
-  if (session) {
-    mostrarPlataforma(session.user);
-  } else if (event === "SIGNED_OUT") {
-    mostrarLogin();
+    authMessage.textContent = error.message || "Não foi possível entrar.";
+  } finally {
+    authSubmit.disabled = false;
   }
 });
 
-function changeTab(tab) {
-  if (!tabs[tab]) return;
-
-  currentTab = tab;
-  title.textContent = tabs[tab].title;
-  description.textContent = tabs[tab].description;
-  messages.innerHTML = "";
-
-  prompt.placeholder =
-    tab === "chat" ? "Pergunte qualquer coisa..." :
-    tab === "image" ? "Descreva a imagem que deseja criar..." :
-    tab === "video" ? "Descreva o vídeo que deseja criar..." :
-    "A análise de arquivos será ativada depois.";
-
-  document.querySelectorAll(".tab").forEach(button => {
-    button.classList.toggle("active", button.dataset.tab === tab);
-  });
-}
-
-document.querySelectorAll("[data-tab]").forEach(button => {
-  button.addEventListener("click", () => {
-    changeTab(button.dataset.tab);
-  });
+$("logoutBtn").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  mostrarTela(null);
 });
 
-function adicionarMensagem(remetente, texto) {
-  const elemento = document.createElement("div");
-  elemento.className = "message";
-  elemento.textContent = remetente + ": " + texto;
-  messages.appendChild(elemento);
+supabase.auth.onAuthStateChange((event, session) => {
+  mostrarTela(session?.user || null);
+});
 
-  messages.scrollTop = messages.scrollHeight;
+async function enviarMensagem() {
+  const texto = promptInput.value.trim();
 
-  return elemento;
-}
+  if (!texto || enviando) return;
 
-async function sendMessage() {
-  const text = prompt.value.trim();
+  enviando = true;
+  sendButton.disabled = true;
 
-  if (!text || send.disabled) return;
+  mostrarMensagem(texto, "user");
+  promptInput.value = "";
 
-  if (currentTab !== "chat") {
-    adicionarMensagem(
-      "LCXEET AI",
-      "Este recurso ainda está em desenvolvimento. O chat é o primeiro recurso que estamos ativando."
-    );
-    return;
-  }
-
-  adicionarMensagem("Você", text);
-
-  prompt.value = "";
-  send.disabled = true;
-
-  const responseElement = adicionarMensagem(
-    "LCXEET AI",
-    "Pensando..."
-  );
+  const carregando = document.createElement("div");
+  carregando.className = "message ai";
+  carregando.textContent = "LCXEET AI está pensando...";
+  messages.appendChild(carregando);
 
   try {
-    const response = await fetch("/.netlify/functions/chat", {
+    const resposta = await fetch("/.netlify/functions/chat", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        message: text
+        message: texto
       })
     });
 
-    const result = await response.json();
+    const dados = await resposta.json();
 
-    if (!response.ok) {
-      throw new Error(
-        result.error || "Não foi possível consultar a inteligência artificial."
-      );
+    carregando.remove();
+
+    if (!resposta.ok) {
+      throw new Error(dados.error || "Erro ao consultar a IA.");
     }
 
-    responseElement.textContent =
-      "LCXEET AI: " + (result.reply || "Não consegui gerar uma resposta.");
+    mostrarMensagem(
+      dados.reply || "Não consegui gerar uma resposta.",
+      "ai"
+    );
 
   } catch (error) {
-    responseElement.textContent =
-      "LCXEET AI: Erro ao conectar. " + error.message;
+    carregando.remove();
+    mostrarMensagem(
+      "Erro: " + (error.message || "Não foi possível conectar."),
+      "ai"
+    );
   } finally {
-    send.disabled = false;
-    prompt.focus();
-    messages.scrollTop = messages.scrollHeight;
+    enviando = false;
+    sendButton.disabled = false;
+    promptInput.focus();
   }
 }
 
-send.addEventListener("click", sendMessage);
+sendButton.addEventListener("click", enviarMensagem);
 
-prompt.addEventListener("keydown", event => {
+promptInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
-    sendMessage();
+    enviarMensagem();
   }
 });
 
-document.getElementById("newChat").addEventListener("click", () => {
-  messages.innerHTML = "";
-  prompt.value = "";
-  changeTab("chat");
+// RECONHECIMENTO DE VOZ
+
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+  reconhecimento = new SpeechRecognition();
+
+  reconhecimento.lang = "pt-BR";
+  reconhecimento.continuous = false;
+  reconhecimento.interimResults = true;
+
+  reconhecimento.onstart = () => {
+    gravando = true;
+    micButton.textContent = "🔴";
+    micButton.title = "Ouvindo... toque para parar";
+    micButton.classList.add("recording");
+  };
+
+  reconhecimento.onresult = (event) => {
+    let textoFinal = "";
+    let textoParcial = "";
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const texto = event.results[i][0].transcript;
+
+      if (event.results[i].isFinal) {
+        textoFinal += texto;
+      } else {
+        textoParcial += texto;
+      }
+    }
+
+    if (textoFinal) {
+      promptInput.value =
+        (promptInput.value + " " + textoFinal).trim();
+    }
+
+    if (textoParcial) {
+      micButton.title = "Ouvindo: " + textoParcial;
+    }
+  };
+
+  reconhecimento.onerror = (event) => {
+    const erros = {
+      "not-allowed": "Permita o acesso ao microfone no navegador.",
+      "no-speech": "Não detectei sua voz. Tente novamente.",
+      "network": "Erro de conexão durante o reconhecimento de voz.",
+      "audio-capture": "Não consegui acessar o microfone."
+    };
+
+    if (event.error !== "aborted") {
+      mostrarMensagem(
+        erros[event.error] || "Erro no reconhecimento de voz.",
+        "ai"
+      );
+    }
+  };
+
+  reconhecimento.onend = () => {
+    gravando = false;
+    micButton.textContent = "🎙️";
+    micButton.title = "Falar com a LCXEET AI";
+    micButton.classList.remove("recording");
+  };
+
+  micButton.addEventListener("click", () => {
+    if (gravando) {
+      reconhecimento.stop();
+    } else {
+      try {
+        reconhecimento.start();
+      } catch (error) {
+        mostrarMensagem(
+          "Não foi possível iniciar o microfone. Tente novamente.",
+          "ai"
+        );
+      }
+    }
+  });
+
+} else {
+  micButton.addEventListener("click", () => {
+    mostrarMensagem(
+      "Seu navegador não oferece reconhecimento de voz. Tente usar o Google Chrome atualizado.",
+      "ai"
+    );
+  });
+}
+
+// ABAS DA PLATAFORMA
+
+const abas = {
+  chat: {
+    title: "Como posso ajudar?",
+    description: "Converse com a LCXEET AI."
+  },
+  image: {
+    title: "Criar imagens",
+    description: "A ferramenta de geração de imagens será integrada aqui."
+  },
+  video: {
+    title: "Criar vídeos",
+    description: "A ferramenta de geração de vídeos será integrada aqui."
+  },
+  files: {
+    title: "Analisar arquivos",
+    description: "A ferramenta de análise de arquivos será integrada aqui."
+  }
+};
+
+document.querySelectorAll("[data-tab]").forEach((botao) => {
+  botao.addEventListener("click", () => {
+    const aba = botao.dataset.tab;
+    if (!abas[aba]) return;
+
+    document.querySelectorAll(".tab").forEach((item) => {
+      item.classList.toggle("active", item.dataset.tab === aba);
+    });
+
+    $("title").textContent = abas[aba].title;
+    $("description").textContent = abas[aba].description;
+
+    if (aba !== "chat") {
+      mostrarMensagem(
+        "Esta ferramenta ainda está em desenvolvimento.",
+        "ai"
+      );
+    }
+
+    if (window.innerWidth <= 800) {
+      document.querySelector(".sidebar").classList.remove("open");
+    }
+  });
 });
 
-document.getElementById("menuBtn").addEventListener("click", () => {
+$("newChat").addEventListener("click", () => {
+  messages.innerHTML = "";
+  promptInput.value = "";
+  $("title").textContent = "Como posso ajudar?";
+  $("description").textContent = "Converse com a LCXEET AI.";
+});
+
+$("menuBtn").addEventListener("click", () => {
   document.querySelector(".sidebar").classList.toggle("open");
 });
 
-verificarSessao();
+// INICIALIZAÇÃO
+
+async function iniciar() {
+  const { data, error } = await supabase.auth.getSession();
+
+  if (error) {
+    mostrarTela(null);
+    return;
+  }
+
+  mostrarTela(data.session?.user || null);
+}
+
+iniciar();
