@@ -1,0 +1,613 @@
+
+/* =====================================
+   LCXEET AI - ESTILO COMPLETO
+===================================== */
+
+:root {
+  --bg: #090711;
+  --bg-secondary: #100d1c;
+  --panel: #151124;
+  --panel-light: #1d1830;
+  --purple: #8b5cf6;
+  --purple-light: #a78bfa;
+  --text: #f5f3ff;
+  --muted: #a6a0b8;
+  --border: rgba(255,255,255,0.09);
+  --green: #35d49a;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 50% 0%, #21143d 0%, transparent 42%),
+    var(--bg);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  color: var(--text);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   TELA DE LOGIN
+===================================== */
+
+.auth-screen {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(139,92,246,0.18), transparent 45%);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 38px 30px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: rgba(21,17,36,0.94);
+  box-shadow: 0 25px 80px rgba(0,0,0,0.45);
+  text-align: center;
+  backdrop-filter: blur(15px);
+}
+
+.brand-logo {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #8b5cf6, #5425b8);
+  box-shadow: 0 0 35px rgba(139,92,246,0.35);
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.brand-logo span {
+  color: #d8c7ff;
+}
+
+.auth-card h1 {
+  font-size: 29px;
+  letter-spacing: 1px;
+}
+
+.auth-subtitle {
+  margin-top: 9px;
+  margin-bottom: 28px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 5px;
+  margin-bottom: 24px;
+  border-radius: 12px;
+  background: #0c0a15;
+}
+
+.auth-tab {
+  flex: 1;
+  padding: 12px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.auth-tab.active {
+  background: var(--purple);
+  color: white;
+}
+
+#authForm {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+#authForm label {
+  margin: 12px 0 8px;
+  color: #ddd6f5;
+  font-size: 13px;
+}
+
+#authForm input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+  background: #0c0a15;
+  color: white;
+}
+
+#authForm input:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(139,92,246,0.12);
+}
+
+#authSubmit {
+  width: 100%;
+  padding: 15px;
+  margin-top: 24px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #9b6bff, #6735d2);
+  font-weight: bold;
+  transition: 0.2s;
+}
+
+#authSubmit:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.auth-message {
+  min-height: 22px;
+  margin-top: 15px;
+  color: #f0b7ff;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.auth-card small {
+  display: block;
+  margin-top: 22px;
+  color: #777187;
+  font-size: 11px;
+}
+
+/* =====================================
+   PLATAFORMA
+===================================== */
+
+.app-screen {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* MENU LATERAL */
+
+.sidebar {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  padding: 25px 18px;
+  border-right: 1px solid var(--border);
+  background: rgba(13,10,23,0.97);
+  backdrop-filter: blur(18px);
+}
+
+.brand {
+  padding: 8px 10px 30px;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.brand span {
+  color: var(--purple-light);
+}
+
+.new-chat {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 30px;
+  border: 1px solid rgba(167,139,250,0.3);
+  border-radius: 10px;
+  background: rgba(139,92,246,0.15);
+  text-align: left;
+  font-weight: bold;
+}
+
+.new-chat:hover {
+  background: rgba(139,92,246,0.28);
+}
+
+.menu-title {
+  margin: 0 8px 13px;
+  color: #817a96;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1.4px;
+}
+
+.tab {
+  width: 100%;
+  padding: 14px 12px;
+  margin-bottom: 6px;
+  border-radius: 9px;
+  background: transparent;
+  color: #aaa3bd;
+  text-align: left;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.tab:hover {
+  background: var(--panel-light);
+  color: white;
+}
+
+.tab.active {
+  background: rgba(139,92,246,0.19);
+  color: #c7adff;
+  border-left: 3px solid var(--purple);
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+#userEmail {
+  margin-bottom: 12px;
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+#logoutBtn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 9px;
+  background: #21172b;
+  color: #e5c8ff;
+  text-align: left;
+}
+
+#logoutBtn:hover {
+  background: #35203f;
+}
+
+/* =====================================
+   CONTEÚDO PRINCIPAL
+===================================== */
+
+.main-content {
+  width: calc(100% - 260px);
+  min-height: 100vh;
+  margin-left: 260px;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 68px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(9,7,17,0.88);
+  backdrop-filter: blur(15px);
+}
+
+.topbar strong {
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+
+#menuBtn {
+  display: none;
+  padding: 8px;
+  background: transparent;
+  font-size: 22px;
+}
+
+.online-status {
+  color: var(--green);
+  font-size: 12px;
+}
+
+.workspace {
+  width: 100%;
+  max-width: 1050px;
+  min-height: calc(100vh - 68px);
+  display: flex;
+  flex-direction: column;
+  padding: 35px 28px 20px;
+  margin: 0 auto;
+}
+
+/* =====================================
+   BOAS-VINDAS
+===================================== */
+
+.welcome {
+  padding: 35px 10px 25px;
+  text-align: center;
+}
+
+.hero-logo {
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 22px;
+  border: 1px solid rgba(196,181,253,0.4);
+  border-radius: 23px;
+  background: linear-gradient(135deg, #8b5cf6, #43218d);
+  box-shadow: 0 0 45px rgba(139,92,246,0.25);
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.eyebrow {
+  margin-bottom: 12px;
+  color: var(--purple-light);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.welcome h1 {
+  font-size: clamp(27px, 5vw, 42px);
+  letter-spacing: -1px;
+}
+
+.welcome > p:not(.eyebrow) {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* FERRAMENTAS */
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.tools button {
+  padding: 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: #d5cbed;
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.tools button:hover {
+  border-color: var(--purple);
+  background: rgba(139,92,246,0.17);
+  transform: translateY(-2px);
+}
+
+/* =====================================
+   MENSAGENS
+===================================== */
+
+.messages {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 15px 0;
+}
+
+.message {
+  width: fit-content;
+  max-width: 85%;
+  padding: 15px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: #e8e2f5;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.message:nth-child(odd) {
+  align-self: flex-end;
+  background: rgba(111,69,190,0.22);
+  border-color: rgba(167,139,250,0.2);
+}
+
+.message:nth-child(even) {
+  align-self: flex-start;
+}
+
+/* =====================================
+   CAMPO DE PERGUNTAS
+===================================== */
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid rgba(167,139,250,0.25);
+  border-radius: 16px;
+  background: #151124;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+}
+
+.composer:focus-within {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(139,92,246,0.1);
+}
+
+#prompt {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  max-height: 160px;
+  resize: vertical;
+  padding: 14px 10px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: white;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#prompt::placeholder {
+  color: #817a96;
+}
+
+#send {
+  min-width: 95px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #9565f5, #6735d2);
+  font-size: 13px;
+  font-weight: bold;
+  transition: 0.2s;
+}
+
+#send:hover {
+  filter: brightness(1.15);
+}
+
+.notice {
+  padding: 15px 5px;
+  color: #777187;
+  text-align: center;
+  font-size: 11px;
+}
+
+/* =====================================
+   RESPONSIVIDADE - CELULAR
+===================================== */
+
+@media (max-width: 800px) {
+
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    box-shadow: 15px 0 40px rgba(0,0,0,0.35);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .main-content {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  #menuBtn {
+    display: block;
+  }
+
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .workspace {
+    padding: 22px 16px 15px;
+  }
+
+  .welcome {
+    padding: 30px 5px 20px;
+  }
+
+  .welcome h1 {
+    font-size: 29px;
+  }
+
+  .tools {
+    gap: 8px;
+  }
+
+  .tools button {
+    padding: 11px 13px;
+    font-size: 12px;
+  }
+
+  .auth-card {
+    padding: 30px 22px;
+  }
+}
+
+@media (max-width: 420px) {
+
+  .auth-card h1 {
+    font-size: 25px;
+  }
+
+  .hero-logo {
+    width: 65px;
+    height: 65px;
+  }
+
+  .welcome h1 {
+    font-size: 26px;
+  }
+
+  .composer {
+    gap: 5px;
+    padding: 7px;
+  }
+
+  #send {
+    min-width: 75px;
+    padding: 13px 10px;
+  }
+
+  #prompt {
+    font-size: 13px;
+  }
+
+  .message {
+    max-width: 95%;
+  }
+}
