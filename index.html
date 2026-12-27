@@ -5,97 +5,380 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090711">
-  <meta name="description" content="LCXEET AI - Sua plataforma de inteligência artificial.">
+  <meta name="description" content="LCXEET AI - Sua inteligência artificial.">
   <title>LCXEET AI - Inteligência Artificial</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
+  <!-- =================================
+       LOGIN E CADASTRO
+  ================================== -->
 
   <section id="authScreen" class="auth-screen">
     <div class="auth-card">
+
       <div class="brand-logo">L<span>AI</span></div>
+
       <h1>LCXEET AI</h1>
-      <p class="auth-subtitle">O futuro da inteligência artificial.</p>
+      <p class="auth-subtitle">
+        Sua inteligência. Seu universo.
+      </p>
 
       <div class="auth-tabs">
-        <button id="loginTab" class="auth-tab active" type="button">Entrar</button>
-        <button id="registerTab" class="auth-tab" type="button">Criar conta</button>
+        <button id="loginTab" class="auth-tab active" type="button">
+          Entrar
+        </button>
+
+        <button id="registerTab" class="auth-tab" type="button">
+          Criar conta
+        </button>
       </div>
 
       <form id="authForm">
+
         <label for="authEmail">E-mail</label>
-        <input id="authEmail" type="email" placeholder="Seu e-mail" autocomplete="email" required>
+        <input
+          id="authEmail"
+          type="email"
+          placeholder="Seu e-mail"
+          autocomplete="email"
+          required
+        >
 
         <label for="authPassword">Senha</label>
-        <input id="authPassword" type="password" placeholder="Sua senha" minlength="6" autocomplete="current-password" required>
+        <input
+          id="authPassword"
+          type="password"
+          placeholder="Sua senha"
+          minlength="6"
+          autocomplete="current-password"
+          required
+        >
 
-        <button id="authSubmit" type="submit">Entrar na plataforma</button>
+        <button id="authSubmit" type="submit">
+          Entrar na plataforma
+        </button>
+
       </form>
 
       <p id="authMessage" class="auth-message" role="status"></p>
-      <small>LCXEET AI © 2026 - Todos os direitos reservados</small>
+
+      <small>
+        LCXEET AI © 2026 - Todos os direitos reservados
+      </small>
+
     </div>
   </section>
 
+
+  <!-- =================================
+       PLATAFORMA PRINCIPAL
+  ================================== -->
+
   <div id="appScreen" class="app-screen" hidden>
-    <aside class="sidebar">
-      <div class="brand">LCXEET <span>AI</span></div>
 
-      <button id="newChat" class="new-chat" type="button">+ Nova conversa</button>
+    <!-- FUNDO DO MENU MOBILE -->
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
 
-      <p class="menu-title">INTELIGÊNCIA ARTIFICIAL</p>
 
-      <button class="tab active" data-tab="chat" type="button">◈ Conversar</button>
-      <button class="tab" data-tab="image" type="button">✧ Criar imagens</button>
-      <button class="tab" data-tab="video" type="button">▶ Criar vídeos</button>
-      <button class="tab" data-tab="files" type="button">▤ Analisar arquivos</button>
+    <!-- =================================
+         MENU LATERAL
+    ================================== -->
+
+    <aside class="sidebar" id="sidebar">
+
+      <div class="sidebar-header">
+
+        <div class="brand">
+          <span class="brand-symbol">L</span>
+          <span>LCXEET <strong>AI</strong></span>
+        </div>
+
+        <button
+          id="closeMenuBtn"
+          class="close-menu"
+          type="button"
+          aria-label="Fechar menu"
+        >
+          ×
+        </button>
+
+      </div>
+
+
+      <!-- NOVA CONVERSA -->
+
+      <button id="newChat" class="new-chat" type="button">
+        <span class="nav-icon">＋</span>
+        <span>Nova conversa</span>
+      </button>
+
+
+      <!-- NAVEGAÇÃO PRINCIPAL -->
+
+      <div class="sidebar-section">
+
+        <p class="menu-title">ESPAÇO DE TRABALHO</p>
+
+        <button class="tab active" data-tab="chat" type="button">
+          <span class="nav-icon">⌂</span>
+          <span>Início</span>
+        </button>
+
+        <button class="tab" data-tab="chat" type="button">
+          <span class="nav-icon">◈</span>
+          <span>Conversar</span>
+        </button>
+
+        <button class="tab" data-tab="image" type="button">
+          <span class="nav-icon">✧</span>
+          <span>Imagens</span>
+          <span class="nav-tag">AI</span>
+        </button>
+
+        <button class="tab" data-tab="video" type="button">
+          <span class="nav-icon">▶</span>
+          <span>Vídeos</span>
+          <span class="nav-tag">AI</span>
+        </button>
+
+        <button class="tab" data-tab="files" type="button">
+          <span class="nav-icon">▤</span>
+          <span>Arquivos</span>
+        </button>
+
+      </div>
+
+
+      <!-- HISTÓRICO -->
+
+      <div class="sidebar-section history-section">
+
+        <p class="menu-title">SUAS CONVERSAS</p>
+
+        <!-- O SCRIPT.JS CRIA O HISTÓRICO AQUI -->
+
+      </div>
+
+
+      <!-- FERRAMENTAS -->
+
+      <div class="sidebar-section extra-section">
+
+        <p class="menu-title">INTELIGÊNCIA</p>
+
+        <button class="tab" data-tab="chat" type="button">
+          <span class="nav-icon">✦</span>
+          <span>Assistente IA</span>
+        </button>
+
+        <button class="tab" data-tab="chat" type="button">
+          <span class="nav-icon">⌘</span>
+          <span>Central de ferramentas</span>
+        </button>
+
+      </div>
+
+
+      <!-- PERFIL -->
 
       <div class="sidebar-bottom">
-        <div id="userEmail">Usuário</div>
-        <button id="logoutBtn" type="button">Sair da conta</button>
+
+        <div class="user-profile">
+
+          <div class="user-avatar">L</div>
+
+          <div class="user-info">
+            <strong>Minha conta</strong>
+            <span id="userEmail">Usuário</span>
+          </div>
+
+        </div>
+
+        <button id="logoutBtn" type="button">
+          <span class="nav-icon">↪</span>
+          Sair da conta
+        </button>
+
       </div>
+
     </aside>
 
+
+    <!-- =================================
+         CONTEÚDO PRINCIPAL
+    ================================== -->
+
     <main class="main-content">
+
+
+      <!-- BARRA SUPERIOR -->
+
       <header class="topbar">
-        <button id="menuBtn" type="button" aria-label="Abrir menu">☰</button>
-        <strong>LCXEET AI</strong>
-        <span class="online-status">● Sistema</span>
+
+        <div class="topbar-left">
+
+          <button
+            id="menuBtn"
+            type="button"
+            aria-label="Abrir menu"
+          >
+            ☰
+          </button>
+
+          <div class="topbar-brand">
+            <span>LCXEET</span>
+            <strong>AI</strong>
+          </div>
+
+        </div>
+
+        <div class="topbar-right">
+
+          <div class="system-status">
+            <span class="status-dot"></span>
+            <span>Sistema online</span>
+          </div>
+
+          <div class="topbar-avatar">L</div>
+
+        </div>
+
       </header>
 
+
+      <!-- =================================
+           ÁREA DE TRABALHO
+      ================================== -->
+
       <section class="workspace">
+
+
+        <!-- BOAS-VINDAS -->
+
         <div class="welcome">
-          <div class="hero-logo">AI</div>
-          <p class="eyebrow">INTELIGÊNCIA ARTIFICIAL</p>
-          <h1 id="title">Como posso ajudar?</h1>
-          <p id="description">Sua inteligência artificial, em um só lugar.</p>
+
+          <div class="hero-logo">
+            <span>AI</span>
+            <div class="hero-glow"></div>
+          </div>
+
+          <p class="eyebrow">
+            SEU UNIVERSO DE INTELIGÊNCIA
+          </p>
+
+          <h1 id="title">
+            Como posso ajudar?
+          </h1>
+
+          <p id="description">
+            Sua inteligência artificial, pronta para criar,
+            descobrir e transformar ideias.
+          </p>
+
+
+          <!-- ATALHOS -->
 
           <div class="tools">
-            <button data-tab="chat" type="button">Conversar</button>
-            <button data-tab="image" type="button">Imagens</button>
-            <button data-tab="video" type="button">Vídeos</button>
-            <button data-tab="files" type="button">Arquivos</button>
+
+            <button data-tab="chat" type="button">
+              <span>◈</span>
+              Conversar
+            </button>
+
+            <button data-tab="image" type="button">
+              <span>✧</span>
+              Criar imagens
+            </button>
+
+            <button data-tab="video" type="button">
+              <span>▶</span>
+              Criar vídeos
+            </button>
+
+            <button data-tab="files" type="button">
+              <span>▤</span>
+              Analisar arquivos
+            </button>
+
           </div>
+
         </div>
 
-        <div id="messages" class="messages" aria-live="polite"></div>
 
-        <div class="composer">
-          <textarea id="prompt" placeholder="Pergunte qualquer coisa..." rows="2"></textarea>
+        <!-- MENSAGENS -->
 
-          <button id="mic" type="button" aria-label="Falar com a LCXEET AI" title="Falar" style="min-width:48px;padding:13px 10px;border-radius:10px;background:#29203d;font-size:20px;">🎙️</button>
+        <div
+          id="messages"
+          class="messages"
+          aria-live="polite"
+        ></div>
 
-          <button id="send" type="button">Enviar ↑</button>
+
+        <!-- CAMPO DE MENSAGEM -->
+
+        <div class="composer-container">
+
+          <div class="composer">
+
+            <textarea
+              id="prompt"
+              placeholder="Pergunte qualquer coisa à LCXEET AI..."
+              rows="2"
+              aria-label="Digite sua mensagem"
+            ></textarea>
+
+            <div class="composer-actions">
+
+              <div class="composer-tools">
+
+                <button
+                  id="mic"
+                  type="button"
+                  aria-label="Falar com a LCXEET AI"
+                  title="Falar"
+                >
+                  🎙️
+                </button>
+
+              </div>
+
+              <button id="send" type="button">
+                Enviar ↑
+              </button>
+
+            </div>
+
+          </div>
+
+          <p class="composer-hint">
+            A LCXEET AI pode cometer erros. Confira informações importantes.
+          </p>
+
         </div>
 
-        <p class="notice">
-          LCXEET AI — Sua plataforma de inteligência artificial.
-        </p>
+
+        <!-- RODAPÉ -->
+
+        <footer class="notice">
+          LCXEET AI · Sua inteligência, seu universo.
+        </footer>
+
       </section>
+
     </main>
+
   </div>
+
+
+  <!-- =================================
+       BIBLIOTECAS E SCRIPTS
+  ================================== -->
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
+
 </body>
 </html>
