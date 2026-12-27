@@ -120,28 +120,82 @@ Não diga que guardou ou salvou uma informação nova.
 `;
     }
 
-    // IDENTIFICAR INFORMAÇÕES IMPORTANTES
+    // IDENTIFICAÇÃO DE MEMÓRIAS IMPORTANTES
 
     let memorySuggestions = [];
 
+    const categorias = [
+      "pessoal",
+      "preferencia",
+      "objetivo",
+      "trabalho",
+      "projeto",
+      "geral"
+    ];
+
+    const bloqueios = [
+      /senha/i,
+      /password/i,
+      /cpf/i,
+      /rg/i,
+      /cartão/i,
+      /conta bancária/i,
+      /diagnóstico/i,
+      /doença/i,
+      /medicamento/i,
+      /remédio/i
+    ];
+
+    function limparMemorias(lista) {
+      if (!Array.isArray(lista)) {
+        return [];
+      }
+
+      return lista
+        .filter(item =>
+          item &&
+          typeof item.memory === "string" &&
+          item.memory.trim().length >= 5 &&
+          item.memory.trim().length <= 300 &&
+          !bloqueios.some(regra => regra.test(item.memory))
+        )
+        .slice(0, 3)
+        .map(item => ({
+          memoria: item.memory.trim(),
+          categoria: categorias.includes(item.category)
+            ? item.category
+            : "geral"
+        }));
+    }
+
     try {
       const extractionPrompt = `
-Analise a mensagem abaixo e identifique informações úteis
-e duradouras sobre o próprio usuário.
+Analise a mensagem do usuário e identifique informações
+duradouras sobre ele que possam ser úteis em conversas futuras.
 
-Mensagem:
+Mensagem do usuário:
 ${message}
 
-Identifique fatos sobre:
+Considere:
+- Objetivos pessoais.
+- Projetos que está desenvolvendo.
 - Preferências e gostos.
 - Jogos e interesses.
-- Objetivos pessoais.
-- Projetos em andamento.
 - Trabalho e profissão.
-- Informações pessoais não sensíveis.
+- Aprendizados e estudos.
+- Planos importantes.
+
+Exemplos:
+"Estou aprendendo programação para criar minha própria IA."
+Pode gerar:
+"O usuário está aprendendo programação com o objetivo de desenvolver sua própria inteligência artificial."
+
+"Meu jogo favorito é Free Fire."
+Pode gerar:
+"O jogo favorito do usuário é Free Fire."
 
 Não salve:
-- Perguntas ou curiosidades momentâneas.
+- Perguntas momentâneas.
 - Informações sobre outras pessoas.
 - Suposições.
 - Senhas, documentos ou dados bancários.
@@ -149,14 +203,12 @@ Não salve:
 - Religião, política ou orientação sexual.
 - Endereço exato ou localização precisa.
 
-Não transforme possibilidades em fatos.
-
-Retorne exclusivamente JSON neste formato:
+Retorne somente JSON válido neste formato:
 {
   "memories": [
     {
       "memory": "O usuário ...",
-      "category": "preferencia"
+      "category": "objetivo"
     }
   ]
 }
@@ -164,71 +216,70 @@ Retorne exclusivamente JSON neste formato:
 Categorias permitidas:
 pessoal, preferencia, objetivo, trabalho, projeto, geral.
 
-No máximo 3 informações.
-Se não houver informação útil, retorne:
+No máximo 3 memórias.
+Se não houver informação duradoura, retorne:
 {"memories":[]}
 `;
 
       const extractionResult = await chamarGemini({
         contents: [{
           role: "user",
-          parts: [{ text: extractionPrompt }]
+          parts: [{
+            text: extractionPrompt
+          }]
         }],
         generationConfig: {
-          responseMimeType: "application/json"
+          responseMimeType: "application/json",
+          temperature: 0.1
         }
       });
 
       const extractionText =
         extractionResult.candidates?.[0]?.content?.parts
           ?.map(part => part.text || "")
-          .join("") || "";
+          .join("")
+          .trim() || "";
 
-      const parsed = JSON.parse(extractionText);
-
-      const categorias = [
-        "pessoal",
-        "preferencia",
-        "objetivo",
-        "trabalho",
-        "projeto",
-        "geral"
-      ];
-
-      const bloqueios = [
-        /senha/i,
-        /password/i,
-        /cpf/i,
-        /rg/i,
-        /cartão/i,
-        /conta bancária/i,
-        /diagnóstico/i,
-        /doença/i,
-        /medicamento/i,
-        /remédio/i
-      ];
-
-      memorySuggestions = Array.isArray(parsed.memories)
-        ? parsed.memories
-            .filter(item =>
-              item &&
-              typeof item.memory === "string" &&
-              item.memory.trim().length >= 5 &&
-              item.memory.trim().length <= 300 &&
-              !bloqueios.some(regra => regra.test(item.memory))
-            )
-            .slice(0, 3)
-            .map(item => ({
-              memoria: item.memory.trim(),
-              categoria: categorias.includes(item.category)
-                ? item.category
-                : "geral"
-            }))
-        : [];
+      if (extractionText) {
+        const parsed = JSON.parse(extractionText);
+        memorySuggestions = limparMemorias(parsed.memories);
+      }
 
     } catch (error) {
-      console.error("Erro ao identificar memórias:", error);
+      console.error(
+        "Falha na identificação inteligente de memórias:",
+        error.message
+      );
+
       memorySuggestions = [];
+    }
+
+    // ALTERNATIVA PARA OBJETIVOS DE PROGRAMAÇÃO E IA
+
+    const mensagemNormalizada = message
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+
+    const falaDeProgramacao =
+      /programacao|programar|programador|programadora/.test(
+        mensagemNormalizada
+      );
+
+    const falaDeCriarIa =
+      /minha propria ia|minha propria inteligencia artificial|desenvolver.*ia|criar.*ia|desenvolver.*inteligencia artificial|criar.*inteligencia artificial/.test(
+        mensagemNormalizada
+      );
+
+    if (
+      falaDeProgramacao &&
+      falaDeCriarIa &&
+      memorySuggestions.length === 0
+    ) {
+      memorySuggestions.push({
+        memoria: "Está aprendendo programação com o objetivo de desenvolver sua própria inteligência artificial.",
+        categoria: "objetivo"
+      });
     }
 
     const systemPrompt = `
@@ -277,7 +328,9 @@ COMPORTAMENTO:
         ...previousMessages,
         {
           role: "user",
-          parts: [{ text: message }]
+          parts: [{
+            text: message
+          }]
         }
       ]
     });
