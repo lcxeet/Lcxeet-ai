@@ -99,40 +99,52 @@ async function carregarMemorias() {
   }
 }
 
+// NORMALIZAR TEXTO
+
+function normalizarTexto(texto) {
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
 // RECONHECER INFORMAÇÕES IMPORTANTES
 
 function extrairMemoriaAutomatica(texto) {
   const frase = texto.trim().replace(/[.!?]+$/, "");
 
-  if (!frase || frase.length < 5 || frase.length > 250) {
+  if (!frase || frase.length < 5 || frase.length > 300) {
     return null;
   }
+
+  const normalizada = normalizarTexto(frase);
 
   const bloqueios = [
     /senha/i,
     /password/i,
-    /cartão de crédito/i,
-    /número do cartão/i,
-    /cpf/i,
-    /rg/i,
+    /cartao de credito/i,
+    /numero do cartao/i,
+    /\bcpf\b/i,
+    /\brg\b/i,
     /chave pix/i,
-    /diagnóstico/i,
-    /doença/i,
-    /remédio/i
+    /diagnostico/i,
+    /doenca/i,
+    /remedio/i
   ];
 
-  if (bloqueios.some((regra) => regra.test(frase))) {
+  if (bloqueios.some((regra) => regra.test(normalizada))) {
     return null;
   }
 
   const regras = [
     {
-      regex: /^(?:meu nome é|me chamo)\s+(.+)$/i,
+      regex: /^(?:meu nome e|me chamo)\s+(.+)$/i,
       categoria: "pessoal",
       montar: (v) => "O nome do usuário é " + v
     },
     {
-      regex: /^minha cor favorita é\s+(.+)$/i,
+      regex: /^minha cor favorita e\s+(.+)$/i,
       categoria: "preferencia",
       montar: (v) => "A cor favorita do usuário é " + v
     },
@@ -142,12 +154,12 @@ function extrairMemoriaAutomatica(texto) {
       montar: (v) => "O usuário gosta de " + v
     },
     {
-      regex: /^(?:eu não gosto de|não gosto de)\s+(.+)$/i,
+      regex: /^(?:eu nao gosto de|nao gosto de)\s+(.+)$/i,
       categoria: "preferencia",
       montar: (v) => "O usuário não gosta de " + v
     },
     {
-      regex: /^meu jogo favorito é\s+(.+)$/i,
+      regex: /^meu jogo favorito e\s+(.+)$/i,
       categoria: "preferencia",
       montar: (v) => "O jogo favorito do usuário é " + v
     },
@@ -177,19 +189,29 @@ function extrairMemoriaAutomatica(texto) {
       montar: (v) => "O usuário é de " + v
     },
     {
-      regex: /^meu objetivo é\s+(.+)$/i,
+      regex: /^meu objetivo e\s+(.+)$/i,
       categoria: "objetivo",
       montar: (v) => "O objetivo do usuário é " + v
     },
     {
-      regex: /^quero (?:montar|construir|criar|comprar)\s+(.+)$/i,
+      regex: /^(?:quero|pretendo|planejo)\s+(?:montar|construir|criar|comprar)\s+(.+)$/i,
       categoria: "objetivo",
       montar: (v) => "O usuário quer " + v
     },
     {
-      regex: /^(?:estou montando|estou construindo|estou criando)\s+(.+)$/i,
+      regex: /^(?:quero|pretendo|planejo)\s+aprender\s+(?:a\s+)?(.+)$/i,
       categoria: "objetivo",
-      montar: (v) => "O usuário está montando " + v
+      montar: (v) => "O usuário quer aprender " + v
+    },
+    {
+      regex: /^(?:estou montando|estou construindo|estou criando)\s+(.+)$/i,
+      categoria: "projeto",
+      montar: (v) => "O usuário está desenvolvendo " + v
+    },
+    {
+      regex: /^(?:estou aprendendo|estou estudando)\s+(.+)$/i,
+      categoria: "objetivo",
+      montar: (v) => "O usuário está aprendendo " + v
     },
     {
       regex: /^(?:costumo jogar|geralmente jogo)\s+(.+)$/i,
@@ -218,17 +240,40 @@ function extrairMemoriaAutomatica(texto) {
     }
   }
 
+  // RECONHECIMENTO DE OBJETIVOS DE PROGRAMAÇÃO E IA
+
+  if (
+    /programacao|programar|programador|programadora/.test(normalizada) &&
+    /minha propria ia|minha propria inteligencia artificial|criar.*ia|criar.*inteligencia artificial|desenvolver.*ia|desenvolver.*inteligencia artificial/.test(normalizada)
+  ) {
+    return {
+      memoria: "Está aprendendo programação com o objetivo de desenvolver sua própria inteligência artificial.",
+      categoria: "objetivo"
+    };
+  }
+
+  // RECONHECIMENTO DE INTERESSE EM APLICATIVOS
+
+  if (
+    /quero aprender|pretendo aprender|estou aprendendo|estou estudando/.test(normalizada) &&
+    /aplicativo|aplicativos|app|apps/.test(normalizada)
+  ) {
+    return {
+      memoria: "O usuário tem interesse em aprender a desenvolver aplicativos.",
+      categoria: "objetivo"
+    };
+  }
+
   return null;
 }
 
 function normalizarMemoria(texto) {
-  return texto
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return normalizarTexto(texto)
     .replace(/[.!?]/g, "")
     .trim();
 }
+
+// SALVAR MEMÓRIA
 
 async function salvarMemoria(memoria, categoria = "geral") {
   if (!supabaseClient || !usuarioAtual || !memoria) {
@@ -260,7 +305,7 @@ async function salvarMemoria(memoria, categoria = "geral") {
 
     memoriasUsuario.unshift(data);
 
-    console.log("Memória salva:", memoria);
+    console.log("Memória salva:", data);
 
     return { sucesso: true, duplicada: false };
   } catch (error) {
@@ -273,7 +318,7 @@ async function salvarMemoria(memoria, categoria = "geral") {
   }
 }
 
-// NOVA MEMÓRIA INTELIGENTE
+// SALVAR MEMÓRIAS IDENTIFICADAS PELA IA
 
 async function salvarMemoriasInteligentes(sugestoes) {
   if (!Array.isArray(sugestoes) || !usuarioAtual) {
@@ -305,10 +350,7 @@ async function salvarMemoriasInteligentes(sugestoes) {
   ];
 
   for (const item of sugestoes.slice(0, 3)) {
-    if (
-      !item ||
-      typeof item.memoria !== "string"
-    ) {
+    if (!item || typeof item.memoria !== "string") {
       continue;
     }
 
@@ -326,8 +368,14 @@ async function salvarMemoriasInteligentes(sugestoes) {
       ? item.categoria
       : "geral";
 
-    await salvarMemoria(memoria, categoria);
+    const resultado = await salvarMemoria(memoria, categoria);
+
+    if (!resultado.sucesso) {
+      console.error("Não foi possível salvar sugestão:", resultado.motivo);
+    }
   }
+
+  await carregarMemorias();
 }
 
 // PROCESSAMENTO DE MEMÓRIA
@@ -724,9 +772,13 @@ async function enviarMensagem() {
   messages.appendChild(carregando);
 
   try {
+    // PRIMEIRO, SALVA AS INFORMAÇÕES RECONHECIDAS NO NAVEGADOR
+
     const resultadoMemoria = await processarMemoria(texto);
 
     await carregarMemorias();
+
+    // ENVIA A MENSAGEM PARA A IA
 
     const resposta = await fetch("/.netlify/functions/chat", {
       method: "POST",
@@ -749,10 +801,13 @@ async function enviarMensagem() {
       throw new Error(dados.error || "Erro ao consultar a IA.");
     }
 
-    // SALVAR AS NOVAS MEMÓRIAS IDENTIFICADAS PELA IA
+    // SALVA AS SUGESTÕES DE MEMÓRIA ENVIADAS PELO SERVIDOR
 
     if (Array.isArray(dados.memorySuggestions)) {
+      console.log("Sugestões de memória recebidas:", dados.memorySuggestions);
       await salvarMemoriasInteligentes(dados.memorySuggestions);
+    } else {
+      console.warn("O servidor não enviou sugestões de memória.");
     }
 
     carregando.remove();
@@ -768,8 +823,11 @@ async function enviarMensagem() {
     });
 
     await salvarHistorico();
+
   } catch (error) {
     carregando.remove();
+
+    console.error("Erro ao enviar mensagem:", error);
 
     mostrarMensagem(
       "Erro: " + (error.message || "Não foi possível conectar."),
