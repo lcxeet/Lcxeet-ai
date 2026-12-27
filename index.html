@@ -12,19 +12,14 @@
 
 <body>
 
-  <!-- =================================
-       LOGIN E CADASTRO
-  ================================== -->
-
+  <!-- LOGIN E CADASTRO -->
   <section id="authScreen" class="auth-screen">
     <div class="auth-card">
 
       <div class="brand-logo">L<span>AI</span></div>
 
       <h1>LCXEET AI</h1>
-      <p class="auth-subtitle">
-        Sua inteligência. Seu universo.
-      </p>
+      <p class="auth-subtitle">Sua inteligência. Seu universo.</p>
 
       <div class="auth-tabs">
         <button id="loginTab" class="auth-tab active" type="button">
@@ -73,20 +68,12 @@
   </section>
 
 
-  <!-- =================================
-       PLATAFORMA PRINCIPAL
-  ================================== -->
-
+  <!-- PLATAFORMA PRINCIPAL -->
   <div id="appScreen" class="app-screen" hidden>
 
-    <!-- FUNDO DO MENU MOBILE -->
     <div id="sidebarOverlay" class="sidebar-overlay"></div>
 
-
-    <!-- =================================
-         MENU LATERAL
-    ================================== -->
-
+    <!-- MENU LATERAL -->
     <aside class="sidebar" id="sidebar">
 
       <div class="sidebar-header">
@@ -107,17 +94,12 @@
 
       </div>
 
-
-      <!-- NOVA CONVERSA -->
-
       <button id="newChat" class="new-chat" type="button">
         <span class="nav-icon">＋</span>
         <span>Nova conversa</span>
       </button>
 
-
-      <!-- NAVEGAÇÃO PRINCIPAL -->
-
+      <!-- NAVEGAÇÃO -->
       <div class="sidebar-section">
 
         <p class="menu-title">ESPAÇO DE TRABALHO</p>
@@ -152,19 +134,19 @@
       </div>
 
 
-      <!-- HISTÓRICO -->
-
+      <!-- HISTÓRICO DE CONVERSAS -->
       <div class="sidebar-section history-section">
 
         <p class="menu-title">SUAS CONVERSAS</p>
 
-        <!-- O SCRIPT.JS CRIA O HISTÓRICO AQUI -->
+        <div id="historyArea" class="history-area">
+          <div id="historyList" class="history-list"></div>
+        </div>
 
       </div>
 
 
       <!-- FERRAMENTAS -->
-
       <div class="sidebar-section extra-section">
 
         <p class="menu-title">INTELIGÊNCIA</p>
@@ -183,7 +165,6 @@
 
 
       <!-- PERFIL -->
-
       <div class="sidebar-bottom">
 
         <div class="user-profile">
@@ -207,15 +188,10 @@
     </aside>
 
 
-    <!-- =================================
-         CONTEÚDO PRINCIPAL
-    ================================== -->
-
+    <!-- CONTEÚDO PRINCIPAL -->
     <main class="main-content">
 
-
       <!-- BARRA SUPERIOR -->
-
       <header class="topbar">
 
         <div class="topbar-left">
@@ -249,15 +225,10 @@
       </header>
 
 
-      <!-- =================================
-           ÁREA DE TRABALHO
-      ================================== -->
-
+      <!-- ÁREA DE TRABALHO -->
       <section class="workspace">
 
-
         <!-- BOAS-VINDAS -->
-
         <div class="welcome">
 
           <div class="hero-logo">
@@ -278,9 +249,7 @@
             descobrir e transformar ideias.
           </p>
 
-
           <!-- ATALHOS -->
-
           <div class="tools">
 
             <button data-tab="chat" type="button">
@@ -309,7 +278,6 @@
 
 
         <!-- MENSAGENS -->
-
         <div
           id="messages"
           class="messages"
@@ -318,7 +286,6 @@
 
 
         <!-- CAMPO DE MENSAGEM -->
-
         <div class="composer-container">
 
           <div class="composer">
@@ -330,6 +297,29 @@
               aria-label="Digite sua mensagem"
             ></textarea>
 
+
+            <!-- ONDAS DE VOZ -->
+            <div
+              id="voiceWave"
+              class="voice-wave"
+              aria-label="Reconhecimento de voz em andamento"
+              hidden
+            >
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+
+
+            <!-- AÇÕES DO CAMPO -->
             <div class="composer-actions">
 
               <div class="composer-tools">
@@ -337,16 +327,31 @@
                 <button
                   id="mic"
                   type="button"
-                  aria-label="Falar com a LCXEET AI"
+                  aria-label="Iniciar reconhecimento de voz"
                   title="Falar"
                 >
                   🎙️
                 </button>
 
+                <button
+                  id="cancelRecordingBtn"
+                  type="button"
+                  aria-label="Cancelar gravação"
+                  title="Cancelar"
+                  hidden
+                >
+                  ×
+                </button>
+
               </div>
 
-              <button id="send" type="button">
-                Enviar ↑
+              <button
+                id="send"
+                type="button"
+                aria-label="Enviar mensagem"
+                title="Enviar"
+              >
+                ↑
               </button>
 
             </div>
@@ -361,7 +366,6 @@
 
 
         <!-- RODAPÉ -->
-
         <footer class="notice">
           LCXEET AI · Sua inteligência, seu universo.
         </footer>
@@ -373,10 +377,7 @@
   </div>
 
 
-  <!-- =================================
-       BIBLIOTECAS E SCRIPTS
-  ================================== -->
-
+  <!-- BIBLIOTECAS E SCRIPTS -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
 
