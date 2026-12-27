@@ -273,6 +273,63 @@ async function salvarMemoria(memoria, categoria = "geral") {
   }
 }
 
+// NOVA MEMÓRIA INTELIGENTE
+
+async function salvarMemoriasInteligentes(sugestoes) {
+  if (!Array.isArray(sugestoes) || !usuarioAtual) {
+    return;
+  }
+
+  const categoriasPermitidas = [
+    "pessoal",
+    "preferencia",
+    "objetivo",
+    "trabalho",
+    "projeto",
+    "geral"
+  ];
+
+  const bloqueios = [
+    /senha/i,
+    /password/i,
+    /\bcpf\b/i,
+    /\brg\b/i,
+    /cartão/i,
+    /conta bancária/i,
+    /chave pix/i,
+    /diagnóstico/i,
+    /doença/i,
+    /medicamento/i,
+    /remédio/i,
+    /endereço exato/i
+  ];
+
+  for (const item of sugestoes.slice(0, 3)) {
+    if (
+      !item ||
+      typeof item.memoria !== "string"
+    ) {
+      continue;
+    }
+
+    const memoria = item.memoria.trim();
+
+    if (memoria.length < 5 || memoria.length > 300) {
+      continue;
+    }
+
+    if (bloqueios.some((regra) => regra.test(memoria))) {
+      continue;
+    }
+
+    const categoria = categoriasPermitidas.includes(item.categoria)
+      ? item.categoria
+      : "geral";
+
+    await salvarMemoria(memoria, categoria);
+  }
+}
+
 // PROCESSAMENTO DE MEMÓRIA
 
 async function processarMemoria(texto) {
@@ -687,11 +744,18 @@ async function enviarMensagem() {
     });
 
     const dados = await resposta.json();
-    carregando.remove();
 
     if (!resposta.ok) {
       throw new Error(dados.error || "Erro ao consultar a IA.");
     }
+
+    // SALVAR AS NOVAS MEMÓRIAS IDENTIFICADAS PELA IA
+
+    if (Array.isArray(dados.memorySuggestions)) {
+      await salvarMemoriasInteligentes(dados.memorySuggestions);
+    }
+
+    carregando.remove();
 
     const respostaTexto =
       dados.reply || "Não consegui gerar uma resposta.";
