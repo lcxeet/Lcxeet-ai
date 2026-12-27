@@ -157,6 +157,16 @@ function extrairMemoriaAutomatica(texto) {
       montar: (v) => "O usuário joga " + v
     },
     {
+      regex: /^(?:eu trabalho como|trabalho como)\s+(.+)$/i,
+      categoria: "trabalho",
+      montar: (v) => "O usuário trabalha como " + v
+    },
+    {
+      regex: /^(?:eu trabalho em|trabalho em|trabalho na|trabalho no|trabalho numa|trabalho num)\s+(.+)$/i,
+      categoria: "trabalho",
+      montar: (v) => "O usuário trabalha em " + v
+    },
+    {
       regex: /^moro em\s+(.+)$/i,
       categoria: "pessoal",
       montar: (v) => "O usuário mora em " + v
@@ -177,9 +187,19 @@ function extrairMemoriaAutomatica(texto) {
       montar: (v) => "O usuário quer " + v
     },
     {
-      regex: /^trabalho como\s+(.+)$/i,
-      categoria: "trabalho",
-      montar: (v) => "O usuário trabalha como " + v
+      regex: /^(?:estou montando|estou construindo|estou criando)\s+(.+)$/i,
+      categoria: "objetivo",
+      montar: (v) => "O usuário está montando " + v
+    },
+    {
+      regex: /^(?:costumo jogar|geralmente jogo)\s+(.+)$/i,
+      categoria: "preferencia",
+      montar: (v) => "O usuário costuma jogar " + v
+    },
+    {
+      regex: /^prefiro\s+(.+)$/i,
+      categoria: "preferencia",
+      montar: (v) => "O usuário prefere " + v
     }
   ];
 
@@ -253,12 +273,11 @@ async function salvarMemoria(memoria, categoria = "geral") {
   }
 }
 
-// NOVO PROCESSAMENTO DE MEMÓRIA
+// PROCESSAMENTO DE MEMÓRIA
 
 async function processarMemoria(texto) {
   const frase = texto.trim();
 
-  // Reconhece diferentes maneiras naturais de pedir para guardar.
   const pedido = /^(?:por favor[, ]*)?(?:(?:quero|gostaria) que\s+(?:você\s+)?)?(?:guarde|lembre|salve|registre|memorize)(?:\s+na memória)?(?:\s+que)?[\s,:-]*/i;
 
   let memoria = null;
@@ -273,14 +292,12 @@ async function processarMemoria(texto) {
     }
   }
 
-  // Tenta identificar o tipo de informação.
   const memoriaAutomatica = extrairMemoriaAutomatica(conteudo);
 
   if (memoriaAutomatica) {
     memoria = memoriaAutomatica.memoria;
     categoria = memoriaAutomatica.categoria;
   } else if (pedido.test(frase)) {
-    // Se não reconhecer o tipo, guarda o conteúdo solicitado.
     memoria = conteudo;
     categoria = "geral";
   } else {
