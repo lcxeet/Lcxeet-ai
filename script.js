@@ -778,9 +778,9 @@ async function enviarMensagem() {
 
     await carregarMemorias();
 
-    // ENVIA A MENSAGEM PARA A IA
+    // ENVIA A MENSAGEM PARA A IA NO CLOUDFLARE
 
-    const resposta = await fetch("/.netlify/functions/chat", {
+    const resposta = await fetch("/api/chat", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
