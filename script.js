@@ -9,6 +9,7 @@ let modoCadastro = false;
 let reconhecimento = null;
 let gravando = false;
 let enviando = false;
+let gerandoImagem = false;
 let usuarioAtual = null;
 let conversaAtual = null;
 let historicoMensagens = [];
@@ -55,7 +56,6 @@ function mostrarTela(usuario) {
   if (usuario) {
     authScreen.hidden = true;
     appScreen.hidden = false;
-
     $("userEmail").textContent = usuario.email || "Usuário";
   } else {
     authScreen.hidden = false;
@@ -73,7 +73,6 @@ function inicializarSupabase() {
     mostrarErroLogin(
       "Não foi possível carregar o sistema de login. Atualize a página."
     );
-
     authSubmit.disabled = true;
     return false;
   }
@@ -83,13 +82,11 @@ function inicializarSupabase() {
       SUPABASE_URL,
       SUPABASE_KEY
     );
-
     return true;
   } catch (error) {
     mostrarErroLogin(
       "Erro ao iniciar o sistema de login: " + error.message
     );
-
     authSubmit.disabled = true;
     return false;
   }
@@ -108,7 +105,6 @@ function abrirMenu() {
 
   sidebar.classList.add("open");
   sidebarOverlay?.classList.add("open");
-
   document.body.style.overflow = "hidden";
 
   if (!menuHistoryOpen) {
@@ -117,7 +113,6 @@ function abrirMenu() {
       "",
       window.location.href
     );
-
     menuHistoryOpen = true;
   }
 }
@@ -127,7 +122,6 @@ function fecharMenu(restaurarHistorico = true) {
 
   sidebar.classList.remove("open");
   sidebarOverlay?.classList.remove("open");
-
   document.body.style.overflow = "";
 
   if (restaurarHistorico && menuHistoryOpen) {
@@ -146,30 +140,19 @@ menuButton?.addEventListener("click", () => {
   }
 });
 
-closeMenuButton?.addEventListener("click", () => {
-  fecharMenu();
-});
-
-sidebarOverlay?.addEventListener("click", () => {
-  fecharMenu();
-});
+closeMenuButton?.addEventListener("click", () => fecharMenu());
+sidebarOverlay?.addEventListener("click", () => fecharMenu());
 
 window.addEventListener("popstate", () => {
-  if (menuEstaAberto()) {
-    fecharMenu(false);
-  }
+  if (menuEstaAberto()) fecharMenu(false);
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && menuEstaAberto()) {
-    fecharMenu();
-  }
+  if (event.key === "Escape" && menuEstaAberto()) fecharMenu();
 });
 
 window.addEventListener("resize", () => {
-  if (window.innerWidth > 800) {
-    fecharMenu(false);
-  }
+  if (window.innerWidth > 800) fecharMenu(false);
 });
 
 // =========================================
@@ -193,9 +176,7 @@ async function carregarMemorias() {
     if (error) throw error;
 
     memoriasUsuario = data || [];
-
     console.log("Memórias carregadas:", memoriasUsuario.length);
-
     return memoriasUsuario;
   } catch (error) {
     console.error("Erro ao carregar memórias:", error);
@@ -338,7 +319,6 @@ function extrairMemoriaAutomatica(texto) {
 
     if (resultado && resultado[1]) {
       const valor = resultado[1].trim();
-
       if (valor.length < 2) return null;
 
       return {
@@ -383,10 +363,7 @@ function normalizarMemoria(texto) {
 
 async function salvarMemoria(memoria, categoria = "geral") {
   if (!supabaseClient || !usuarioAtual || !memoria) {
-    return {
-      sucesso: false,
-      motivo: "sem_usuario"
-    };
+    return { sucesso: false, motivo: "sem_usuario" };
   }
 
   try {
@@ -397,10 +374,7 @@ async function salvarMemoria(memoria, categoria = "geral") {
     );
 
     if (duplicada) {
-      return {
-        sucesso: true,
-        duplicada: true
-      };
+      return { sucesso: true, duplicada: true };
     }
 
     const { data, error } = await supabaseClient
@@ -416,16 +390,11 @@ async function salvarMemoria(memoria, categoria = "geral") {
     if (error) throw error;
 
     memoriasUsuario.unshift(data);
-
     console.log("Memória salva:", data);
 
-    return {
-      sucesso: true,
-      duplicada: false
-    };
+    return { sucesso: true, duplicada: false };
   } catch (error) {
     console.error("Erro ao salvar memória:", error);
-
     return {
       sucesso: false,
       motivo: error.message || "Erro desconhecido"
@@ -438,9 +407,7 @@ async function salvarMemoria(memoria, categoria = "geral") {
 // =========================================
 
 async function salvarMemoriasInteligentes(sugestoes) {
-  if (!Array.isArray(sugestoes) || !usuarioAtual) {
-    return;
-  }
+  if (!Array.isArray(sugestoes) || !usuarioAtual) return;
 
   const categoriasPermitidas = [
     "pessoal",
@@ -467,19 +434,12 @@ async function salvarMemoriasInteligentes(sugestoes) {
   ];
 
   for (const item of sugestoes.slice(0, 3)) {
-    if (!item || typeof item.memoria !== "string") {
-      continue;
-    }
+    if (!item || typeof item.memoria !== "string") continue;
 
     const memoria = item.memoria.trim();
 
-    if (memoria.length < 5 || memoria.length > 300) {
-      continue;
-    }
-
-    if (bloqueios.some((regra) => regra.test(memoria))) {
-      continue;
-    }
+    if (memoria.length < 5 || memoria.length > 300) continue;
+    if (bloqueios.some((regra) => regra.test(memoria))) continue;
 
     const categoria = categoriasPermitidas.includes(item.categoria)
       ? item.categoria
@@ -515,10 +475,7 @@ async function processarMemoria(texto) {
     conteudo = frase.replace(pedido, "").trim();
 
     if (!conteudo) {
-      return {
-        sucesso: false,
-        motivo: "texto_vazio"
-      };
+      return { sucesso: false, motivo: "texto_vazio" };
     }
   }
 
@@ -531,10 +488,7 @@ async function processarMemoria(texto) {
     memoria = conteudo;
     categoria = "geral";
   } else {
-    return {
-      sucesso: false,
-      ignorada: true
-    };
+    return { sucesso: false, ignorada: true };
   }
 
   const resultado = await salvarMemoria(memoria, categoria);
@@ -556,10 +510,7 @@ async function processarMemoria(texto) {
 
 function prepararHistorico() {
   const areaHistorico = document.querySelector(".history-section");
-
-  if (!areaHistorico) return;
-
-  if ($("historyList")) return;
+  if (!areaHistorico || $("historyList")) return;
 
   const area = document.createElement("div");
   area.id = "historyArea";
@@ -577,7 +528,6 @@ function renderizarHistorico(lista) {
   prepararHistorico();
 
   const area = $("historyList");
-
   if (!area) return;
 
   area.innerHTML = "";
@@ -588,7 +538,6 @@ function renderizarHistorico(lista) {
     vazio.style.fontSize = "12px";
     vazio.style.opacity = "0.65";
     vazio.style.padding = "8px";
-
     area.appendChild(vazio);
     return;
   }
@@ -604,10 +553,7 @@ function renderizarHistorico(lista) {
       botao.classList.add("active");
     }
 
-    botao.addEventListener("click", () => {
-      abrirConversa(conversa.id);
-    });
-
+    botao.addEventListener("click", () => abrirConversa(conversa.id));
     area.appendChild(botao);
   });
 }
@@ -625,12 +571,10 @@ async function carregarHistorico() {
 
   if (error) {
     console.error("Erro ao carregar histórico:", error);
-
     mostrarMensagem(
       "Não consegui carregar o histórico: " + error.message,
       "ai"
     );
-
     return;
   }
 
@@ -661,7 +605,6 @@ async function salvarHistorico() {
         .single();
 
       if (error) throw error;
-
       conversaAtual = data.id;
     } else {
       const { error } = await supabaseClient
@@ -677,15 +620,12 @@ async function salvarHistorico() {
     }
 
     await carregarHistorico();
-
   } catch (error) {
     console.error("Erro ao salvar conversa:", error);
-
     mostrarMensagem(
       "Não consegui salvar esta conversa: " + error.message,
       "ai"
     );
-
   } finally {
     salvandoHistorico = false;
   }
@@ -702,11 +642,7 @@ async function abrirConversa(id) {
     .single();
 
   if (error) {
-    mostrarMensagem(
-      "Erro ao abrir conversa: " + error.message,
-      "ai"
-    );
-
+    mostrarMensagem("Erro ao abrir conversa: " + error.message, "ai");
     return;
   }
 
@@ -716,6 +652,18 @@ async function abrirConversa(id) {
     ? data.mensagens
     : [];
 
+  mudarAba("chat");
+  renderizarMensagensChat();
+
+  $("title").textContent = data.titulo || "Conversa anterior";
+  $("description").textContent = "Continuando uma conversa anterior.";
+
+  await carregarHistorico();
+
+  if (window.innerWidth <= 800) fecharMenu();
+}
+
+function renderizarMensagensChat() {
   messages.innerHTML = "";
 
   historicoMensagens.forEach((mensagem) => {
@@ -724,15 +672,6 @@ async function abrirConversa(id) {
       mensagem.role === "user" ? "user" : "ai"
     );
   });
-
-  $("title").textContent = data.titulo || "Conversa anterior";
-  $("description").textContent = "Continuando uma conversa anterior.";
-
-  await carregarHistorico();
-
-  if (window.innerWidth <= 800) {
-    fecharMenu();
-  }
 }
 
 // =========================================
@@ -769,7 +708,6 @@ authForm.addEventListener("submit", async (event) => {
     mostrarErroLogin(
       "Sistema de login não inicializado. Atualize a página."
     );
-
     return;
   }
 
@@ -782,7 +720,6 @@ authForm.addEventListener("submit", async (event) => {
   }
 
   authSubmit.disabled = true;
-
   authMessage.style.color = "#a78bfa";
   authMessage.textContent = "Conectando à sua conta...";
 
@@ -790,10 +727,7 @@ authForm.addEventListener("submit", async (event) => {
     let resultado;
 
     if (modoCadastro) {
-      resultado = await supabaseClient.auth.signUp({
-        email,
-        password
-      });
+      resultado = await supabaseClient.auth.signUp({ email, password });
     } else {
       resultado = await supabaseClient.auth.signInWithPassword({
         email,
@@ -806,13 +740,11 @@ authForm.addEventListener("submit", async (event) => {
     if (modoCadastro && !resultado.data.session) {
       authMessage.textContent =
         "Conta criada! Verifique seu e-mail para confirmar o cadastro.";
-
       return;
     }
 
     if (resultado.data.session) {
       usuarioAtual = resultado.data.user;
-
       mostrarTela(usuarioAtual);
 
       authMessage.textContent = "";
@@ -820,18 +752,15 @@ authForm.addEventListener("submit", async (event) => {
 
       await carregarHistorico();
       await carregarMemorias();
-
     } else {
       mostrarErroLogin(
         "Não foi possível iniciar a sessão. Verifique seu e-mail."
       );
     }
-
   } catch (error) {
     mostrarErroLogin(
       error.message || "Não foi possível entrar. Tente novamente."
     );
-
   } finally {
     authSubmit.disabled = false;
   }
@@ -851,7 +780,6 @@ $("logoutBtn").addEventListener("click", async () => {
     cancelarGravacao();
 
     const { error } = await supabaseClient.auth.signOut();
-
     if (error) throw error;
 
     usuarioAtual = null;
@@ -863,13 +791,8 @@ $("logoutBtn").addEventListener("click", async () => {
 
     fecharMenu(false);
     mostrarTela(null);
-
   } catch (error) {
-    mostrarMensagem(
-      "Erro ao sair: " + error.message,
-      "ai"
-    );
-
+    mostrarMensagem("Erro ao sair: " + error.message, "ai");
   } finally {
     botao.disabled = false;
   }
@@ -895,7 +818,6 @@ async function iniciar() {
           await carregarMemorias();
         }, 0);
       }
-
     } else if (event === "SIGNED_OUT") {
       usuarioAtual = null;
       conversaAtual = null;
@@ -903,28 +825,23 @@ async function iniciar() {
       memoriasUsuario = [];
 
       messages.innerHTML = "";
-
       mostrarTela(null);
     }
   });
 
   try {
     const { data, error } = await supabaseClient.auth.getSession();
-
     if (error) throw error;
 
     usuarioAtual = data.session?.user || null;
-
     mostrarTela(usuarioAtual);
 
     if (usuarioAtual) {
       await carregarHistorico();
       await carregarMemorias();
     }
-
   } catch (error) {
     mostrarTela(null);
-
     mostrarErroLogin(
       "Erro ao verificar sua sessão: " + error.message
     );
@@ -940,15 +857,12 @@ async function enviarMensagem() {
 
   if (!texto || enviando) return;
 
-  if (gravando) {
-    pararGravacao();
-  }
+  if (gravando) pararGravacao();
 
   enviando = true;
   sendButton.disabled = true;
 
   mostrarMensagem(texto, "user");
-
   promptInput.value = "";
 
   historicoMensagens.push({
@@ -957,7 +871,6 @@ async function enviarMensagem() {
   });
 
   const carregando = document.createElement("div");
-
   carregando.className = "message ai";
   carregando.textContent = "LCXEET AI está pensando...";
 
@@ -965,16 +878,13 @@ async function enviarMensagem() {
 
   try {
     const resultadoMemoria = await processarMemoria(texto);
-
     await carregarMemorias();
 
     const resposta = await fetch("/api/chat", {
       method: "POST",
-
       headers: {
         "Content-Type": "application/json"
       },
-
       body: JSON.stringify({
         message: texto,
         history: historicoMensagens,
@@ -997,9 +907,7 @@ async function enviarMensagem() {
         "Sugestões de memória recebidas:",
         dados.memorySuggestions
       );
-
       await salvarMemoriasInteligentes(dados.memorySuggestions);
-
     } else {
       console.warn("O servidor não enviou sugestões de memória.");
     }
@@ -1017,21 +925,17 @@ async function enviarMensagem() {
     });
 
     await salvarHistorico();
-
   } catch (error) {
     carregando.remove();
-
     console.error("Erro ao enviar mensagem:", error);
 
     mostrarMensagem(
       "Erro: " + (error.message || "Não foi possível conectar."),
       "ai"
     );
-
   } finally {
     enviando = false;
     sendButton.disabled = false;
-
     promptInput.focus();
   }
 }
@@ -1060,16 +964,15 @@ function atualizarInterfaceVoz(ativo) {
 
     micButton.setAttribute(
       "aria-label",
-      ativo ? "Parar reconhecimento de voz" : "Iniciar reconhecimento de voz"
+      ativo
+        ? "Parar reconhecimento de voz"
+        : "Iniciar reconhecimento de voz"
     );
 
     micButton.classList.toggle("recording", ativo);
   }
 
-  if (voiceWave) {
-    voiceWave.hidden = !ativo;
-  }
-
+  if (voiceWave) voiceWave.hidden = !ativo;
   if (cancelRecordingButton) {
     cancelRecordingButton.hidden = !ativo;
   }
@@ -1092,8 +995,6 @@ function cancelarGravacao() {
   if (!reconhecimento || !gravando) return;
 
   cancelamentoVoz = true;
-
-  // Restaura exatamente o texto que existia antes de falar.
   promptInput.value = textoAntesGravacao;
 
   try {
@@ -1115,19 +1016,14 @@ if (SpeechRecognition) {
   reconhecimento.continuous = false;
   reconhecimento.interimResults = true;
 
-  reconhecimento.onstart = () => {
-    atualizarInterfaceVoz(true);
-  };
+  reconhecimento.onstart = () => atualizarInterfaceVoz(true);
 
   reconhecimento.onresult = (event) => {
     let textoFinal = "";
 
     for (let i = 0; i < event.results.length; i++) {
       const texto = event.results[i][0].transcript;
-
-      if (event.results[i].isFinal) {
-        textoFinal += texto;
-      }
+      if (event.results[i].isFinal) textoFinal += texto;
     }
 
     if (!cancelamentoVoz && textoFinal) {
@@ -1145,10 +1041,7 @@ if (SpeechRecognition) {
       "audio-capture": "Não consegui acessar o microfone."
     };
 
-    if (
-      event.error !== "aborted" &&
-      !cancelamentoVoz
-    ) {
+    if (event.error !== "aborted" && !cancelamentoVoz) {
       mostrarMensagem(
         erros[event.error] || "Erro no reconhecimento de voz.",
         "ai"
@@ -1177,10 +1070,8 @@ if (SpeechRecognition) {
 
     try {
       reconhecimento.start();
-
     } catch (error) {
       console.error("Erro ao iniciar microfone:", error);
-
       mostrarMensagem(
         "Não foi possível iniciar o microfone. Tente novamente.",
         "ai"
@@ -1188,10 +1079,7 @@ if (SpeechRecognition) {
     }
   });
 
-  cancelRecordingButton?.addEventListener("click", () => {
-    cancelarGravacao();
-  });
-
+  cancelRecordingButton?.addEventListener("click", cancelarGravacao);
 } else {
   micButton.addEventListener("click", () => {
     mostrarMensagem(
@@ -1199,6 +1087,216 @@ if (SpeechRecognition) {
       "ai"
     );
   });
+}
+
+// =========================================
+// GERADOR DE IMAGENS
+// =========================================
+
+function criarElementoImagem() {
+  messages.innerHTML = "";
+
+  const painel = document.createElement("div");
+  painel.className = "image-generator";
+  painel.style.cssText = [
+    "width:100%",
+    "max-width:680px",
+    "margin:20px auto",
+    "padding:20px",
+    "box-sizing:border-box",
+    "background:#151124",
+    "border:1px solid rgba(167,139,250,.25)",
+    "border-radius:18px",
+    "color:#fff"
+  ].join(";");
+
+  const titulo = document.createElement("h2");
+  titulo.textContent = "Criar uma imagem";
+  titulo.style.cssText = "margin:0 0 8px;font-size:22px;";
+
+  const descricao = document.createElement("p");
+  descricao.textContent =
+    "Descreva a imagem que você quer criar. Seja detalhado para conseguir um resultado melhor.";
+  descricao.style.cssText =
+    "margin:0 0 18px;color:#b9b2ca;font-size:14px;line-height:1.5;";
+
+  const campo = document.createElement("textarea");
+  campo.placeholder =
+    "Exemplo: um guerreiro futurista em uma cidade iluminada por neon, estilo cinematográfico...";
+  campo.maxLength = 2048;
+  campo.rows = 4;
+  campo.style.cssText = [
+    "display:block",
+    "width:100%",
+    "min-height:110px",
+    "box-sizing:border-box",
+    "resize:vertical",
+    "padding:14px",
+    "border-radius:12px",
+    "border:1px solid #403454",
+    "outline:none",
+    "background:#0d0a17",
+    "color:#fff",
+    "font:inherit",
+    "font-size:14px"
+  ].join(";");
+
+  const contador = document.createElement("div");
+  contador.textContent = "0/2048";
+  contador.style.cssText =
+    "text-align:right;color:#9d94ae;font-size:12px;margin-top:6px;";
+
+  campo.addEventListener("input", () => {
+    contador.textContent = `${campo.value.length}/2048`;
+  });
+
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.textContent = "✨ Gerar imagem";
+  botao.style.cssText = [
+    "width:100%",
+    "margin-top:14px",
+    "padding:14px",
+    "border:0",
+    "border-radius:12px",
+    "background:linear-gradient(135deg,#7c3aed,#a78bfa)",
+    "color:#fff",
+    "font-size:15px",
+    "font-weight:700",
+    "cursor:pointer"
+  ].join(";");
+
+  const status = document.createElement("p");
+  status.setAttribute("aria-live", "polite");
+  status.style.cssText =
+    "margin:14px 0 0;color:#c4b5fd;font-size:14px;";
+
+  const resultado = document.createElement("div");
+  resultado.style.cssText = "margin-top:18px;";
+
+  botao.addEventListener("click", async () => {
+    await gerarImagem(campo, botao, status, resultado);
+  });
+
+  campo.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      botao.click();
+    }
+  });
+
+  painel.appendChild(titulo);
+  painel.appendChild(descricao);
+  painel.appendChild(campo);
+  painel.appendChild(contador);
+  painel.appendChild(botao);
+  painel.appendChild(status);
+  painel.appendChild(resultado);
+
+  messages.appendChild(painel);
+  messages.scrollTop = 0;
+  campo.focus();
+}
+
+async function gerarImagem(campo, botao, status, resultado) {
+  const prompt = campo.value.trim();
+
+  if (!prompt) {
+    status.textContent = "Escreva uma descrição antes de gerar.";
+    campo.focus();
+    return;
+  }
+
+  if (gerandoImagem) return;
+
+  gerandoImagem = true;
+  botao.disabled = true;
+  botao.style.opacity = "0.6";
+  botao.style.cursor = "wait";
+  botao.textContent = "Gerando...";
+  status.textContent = "A LCXEET AI está criando sua imagem. Aguarde...";
+  resultado.innerHTML = "";
+
+  try {
+    const resposta = await fetch("/api/image", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ prompt })
+    });
+
+    let dados;
+
+    try {
+      dados = await resposta.json();
+    } catch {
+      throw new Error("O servidor retornou uma resposta inválida.");
+    }
+
+    if (!resposta.ok) {
+      throw new Error(
+        dados.error || "Não foi possível gerar a imagem."
+      );
+    }
+
+    if (!dados.success || !dados.dataURI) {
+      throw new Error(
+        dados.error || "O gerador não retornou uma imagem."
+      );
+    }
+
+    const imagem = document.createElement("img");
+    imagem.src = dados.dataURI;
+    imagem.alt = prompt;
+    imagem.loading = "lazy";
+    imagem.style.cssText = [
+      "display:block",
+      "width:100%",
+      "height:auto",
+      "max-height:650px",
+      "object-fit:contain",
+      "border-radius:14px",
+      "border:1px solid rgba(167,139,250,.25)"
+    ].join(";");
+
+    const legenda = document.createElement("p");
+    legenda.textContent = "Imagem criada pela LCXEET AI";
+    legenda.style.cssText =
+      "color:#c4b5fd;font-size:13px;margin:12px 0 0;";
+
+    const baixar = document.createElement("a");
+    baixar.href = dados.dataURI;
+    baixar.download = "lcxeet-ai-imagem.jpg";
+    baixar.textContent = "⬇️ Baixar imagem";
+    baixar.style.cssText = [
+      "display:inline-block",
+      "margin-top:12px",
+      "padding:11px 16px",
+      "border-radius:10px",
+      "background:#30234a",
+      "color:#fff",
+      "text-decoration:none",
+      "font-weight:600",
+      "font-size:14px"
+    ].join(";");
+
+    resultado.appendChild(imagem);
+    resultado.appendChild(legenda);
+    resultado.appendChild(baixar);
+
+    status.textContent = "Imagem gerada com sucesso!";
+  } catch (error) {
+    console.error("Erro ao gerar imagem:", error);
+    status.textContent =
+      "Erro: " + (error.message || "Não foi possível gerar a imagem.");
+  } finally {
+    gerandoImagem = false;
+    botao.disabled = false;
+    botao.style.opacity = "1";
+    botao.style.cursor = "pointer";
+    botao.textContent = "✨ Gerar outra imagem";
+  }
 }
 
 // =========================================
@@ -1210,22 +1308,42 @@ const abas = {
     title: "Como posso ajudar?",
     description: "Converse com a LCXEET AI."
   },
-
   image: {
     title: "Criar imagens",
-    description: "A ferramenta de geração de imagens será integrada aqui."
+    description: "Transforme suas ideias em imagens com inteligência artificial."
   },
-
   video: {
     title: "Criar vídeos",
     description: "A ferramenta de geração de vídeos será integrada aqui."
   },
-
   files: {
     title: "Analisar arquivos",
     description: "A ferramenta de análise de arquivos será integrada aqui."
   }
 };
+
+function mudarAba(aba) {
+  if (!abas[aba]) return;
+
+  document.querySelectorAll(".tab[data-tab]").forEach((item) => {
+    item.classList.toggle("active", item.dataset.tab === aba);
+  });
+
+  $("title").textContent = abas[aba].title;
+  $("description").textContent = abas[aba].description;
+
+  if (aba === "image") {
+    criarElementoImagem();
+  } else if (aba === "chat") {
+    renderizarMensagensChat();
+  } else {
+    messages.innerHTML = "";
+    mostrarMensagem(
+      "Esta ferramenta ainda está em desenvolvimento.",
+      "ai"
+    );
+  }
+}
 
 document.querySelectorAll("[data-tab]").forEach((botao) => {
   botao.addEventListener("click", () => {
@@ -1233,19 +1351,7 @@ document.querySelectorAll("[data-tab]").forEach((botao) => {
 
     if (!abas[aba]) return;
 
-    document.querySelectorAll(".tab[data-tab]").forEach((item) => {
-      item.classList.toggle("active", item === botao);
-    });
-
-    $("title").textContent = abas[aba].title;
-    $("description").textContent = abas[aba].description;
-
-    if (aba !== "chat") {
-      mostrarMensagem(
-        "Esta ferramenta ainda está em desenvolvimento.",
-        "ai"
-      );
-    }
+    mudarAba(aba);
 
     if (window.innerWidth <= 800) {
       fecharMenu();
@@ -1258,9 +1364,7 @@ document.querySelectorAll("[data-tab]").forEach((botao) => {
 // =========================================
 
 $("newChat").addEventListener("click", async () => {
-  if (gravando) {
-    cancelarGravacao();
-  }
+  if (gravando) cancelarGravacao();
 
   conversaAtual = null;
   historicoMensagens = [];
@@ -1268,21 +1372,11 @@ $("newChat").addEventListener("click", async () => {
   messages.innerHTML = "";
   promptInput.value = "";
 
-  $("title").textContent = "Como posso ajudar?";
-  $("description").textContent = "Converse com a LCXEET AI.";
-
-  document.querySelectorAll(".tab[data-tab]").forEach((item) => {
-    item.classList.toggle(
-      "active",
-      item.dataset.tab === "chat"
-    );
-  });
+  mudarAba("chat");
 
   await carregarHistorico();
 
-  if (window.innerWidth <= 800) {
-    fecharMenu();
-  }
+  if (window.innerWidth <= 800) fecharMenu();
 
   promptInput.focus();
 });
