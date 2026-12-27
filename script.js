@@ -16,6 +16,9 @@ let salvandoHistorico = false;
 let memoriasUsuario = [];
 let menuHistoryOpen = false;
 
+let textoAntesGravacao = "";
+let cancelamentoVoz = false;
+
 const authScreen = $("authScreen");
 const appScreen = $("appScreen");
 const authForm = $("authForm");
@@ -26,6 +29,8 @@ const authMessage = $("authMessage");
 const promptInput = $("prompt");
 const sendButton = $("send");
 const micButton = $("mic");
+const cancelRecordingButton = $("cancelRecordingBtn");
+const voiceWave = $("voiceWave");
 const messages = $("messages");
 
 const sidebar = $("sidebar") || document.querySelector(".sidebar");
@@ -149,23 +154,17 @@ sidebarOverlay?.addEventListener("click", () => {
   fecharMenu();
 });
 
-// Botão voltar do Android
-
 window.addEventListener("popstate", () => {
   if (menuEstaAberto()) {
     fecharMenu(false);
   }
 });
 
-// Tecla ESC fecha o menu
-
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && menuEstaAberto()) {
     fecharMenu();
   }
 });
-
-// Se mudar de celular para computador
 
 window.addEventListener("resize", () => {
   if (window.innerWidth > 800) {
@@ -556,17 +555,19 @@ async function processarMemoria(texto) {
 // =========================================
 
 function prepararHistorico() {
-  if ($("historyList")) return;
-
   const areaHistorico = document.querySelector(".history-section");
 
   if (!areaHistorico) return;
 
+  if ($("historyList")) return;
+
   const area = document.createElement("div");
   area.id = "historyArea";
+  area.className = "history-area";
 
   const lista = document.createElement("div");
   lista.id = "historyList";
+  lista.className = "history-list";
 
   area.appendChild(lista);
   areaHistorico.appendChild(area);
@@ -847,6 +848,8 @@ $("logoutBtn").addEventListener("click", async () => {
   botao.disabled = true;
 
   try {
+    cancelarGravacao();
+
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) throw error;
@@ -936,6 +939,10 @@ async function enviarMensagem() {
   const texto = promptInput.value.trim();
 
   if (!texto || enviando) return;
+
+  if (gravando) {
+    pararGravacao();
+  }
 
   enviando = true;
   sendButton.disabled = true;
@@ -1039,8 +1046,64 @@ promptInput.addEventListener("keydown", (event) => {
 });
 
 // =========================================
-// MICROFONE
+// MICROFONE E RECONHECIMENTO DE VOZ
 // =========================================
+
+function atualizarInterfaceVoz(ativo) {
+  gravando = ativo;
+
+  if (micButton) {
+    micButton.textContent = ativo ? "🔴" : "🎙️";
+    micButton.title = ativo
+      ? "Parar de ouvir"
+      : "Falar com a LCXEET AI";
+
+    micButton.setAttribute(
+      "aria-label",
+      ativo ? "Parar reconhecimento de voz" : "Iniciar reconhecimento de voz"
+    );
+
+    micButton.classList.toggle("recording", ativo);
+  }
+
+  if (voiceWave) {
+    voiceWave.hidden = !ativo;
+  }
+
+  if (cancelRecordingButton) {
+    cancelRecordingButton.hidden = !ativo;
+  }
+}
+
+function pararGravacao() {
+  if (!reconhecimento || !gravando) return;
+
+  cancelamentoVoz = false;
+
+  try {
+    reconhecimento.stop();
+  } catch (error) {
+    console.warn("Não foi possível parar o reconhecimento:", error);
+    atualizarInterfaceVoz(false);
+  }
+}
+
+function cancelarGravacao() {
+  if (!reconhecimento || !gravando) return;
+
+  cancelamentoVoz = true;
+
+  // Restaura exatamente o texto que existia antes de falar.
+  promptInput.value = textoAntesGravacao;
+
+  try {
+    reconhecimento.abort();
+  } catch (error) {
+    console.warn("Erro ao cancelar reconhecimento:", error);
+  }
+
+  atualizarInterfaceVoz(false);
+}
 
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1053,35 +1116,24 @@ if (SpeechRecognition) {
   reconhecimento.interimResults = true;
 
   reconhecimento.onstart = () => {
-    gravando = true;
-
-    micButton.textContent = "🔴";
-    micButton.title = "Ouvindo... toque para parar";
-
-    micButton.classList.add("recording");
+    atualizarInterfaceVoz(true);
   };
 
   reconhecimento.onresult = (event) => {
     let textoFinal = "";
-    let textoParcial = "";
 
-    for (let i = event.resultIndex; i < event.results.length; i++) {
+    for (let i = 0; i < event.results.length; i++) {
       const texto = event.results[i][0].transcript;
 
       if (event.results[i].isFinal) {
         textoFinal += texto;
-      } else {
-        textoParcial += texto;
       }
     }
 
-    if (textoFinal) {
-      promptInput.value =
-        (promptInput.value + " " + textoFinal).trim();
-    }
-
-    if (textoParcial) {
-      micButton.title = "Ouvindo: " + textoParcial;
+    if (!cancelamentoVoz && textoFinal) {
+      promptInput.value = (
+        textoAntesGravacao + " " + textoFinal
+      ).trim();
     }
   };
 
@@ -1093,7 +1145,10 @@ if (SpeechRecognition) {
       "audio-capture": "Não consegui acessar o microfone."
     };
 
-    if (event.error !== "aborted") {
+    if (
+      event.error !== "aborted" &&
+      !cancelamentoVoz
+    ) {
       mostrarMensagem(
         erros[event.error] || "Erro no reconhecimento de voz.",
         "ai"
@@ -1102,29 +1157,39 @@ if (SpeechRecognition) {
   };
 
   reconhecimento.onend = () => {
-    gravando = false;
+    atualizarInterfaceVoz(false);
 
-    micButton.textContent = "🎙️";
-    micButton.title = "Falar com a LCXEET AI";
+    if (cancelamentoVoz) {
+      promptInput.value = textoAntesGravacao;
+    }
 
-    micButton.classList.remove("recording");
+    cancelamentoVoz = false;
   };
 
   micButton.addEventListener("click", () => {
     if (gravando) {
-      reconhecimento.stop();
-
-    } else {
-      try {
-        reconhecimento.start();
-
-      } catch (error) {
-        mostrarMensagem(
-          "Não foi possível iniciar o microfone. Tente novamente.",
-          "ai"
-        );
-      }
+      pararGravacao();
+      return;
     }
+
+    textoAntesGravacao = promptInput.value.trim();
+    cancelamentoVoz = false;
+
+    try {
+      reconhecimento.start();
+
+    } catch (error) {
+      console.error("Erro ao iniciar microfone:", error);
+
+      mostrarMensagem(
+        "Não foi possível iniciar o microfone. Tente novamente.",
+        "ai"
+      );
+    }
+  });
+
+  cancelRecordingButton?.addEventListener("click", () => {
+    cancelarGravacao();
   });
 
 } else {
@@ -1193,6 +1258,10 @@ document.querySelectorAll("[data-tab]").forEach((botao) => {
 // =========================================
 
 $("newChat").addEventListener("click", async () => {
+  if (gravando) {
+    cancelarGravacao();
+  }
+
   conversaAtual = null;
   historicoMensagens = [];
 
@@ -1222,4 +1291,5 @@ $("newChat").addEventListener("click", async () => {
 // INICIAR PLATAFORMA
 // =========================================
 
+atualizarInterfaceVoz(false);
 iniciar();
